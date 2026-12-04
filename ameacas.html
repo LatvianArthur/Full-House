@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Criador de Ameaças e Encontros — Full House</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Jost:wght@400;500;600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&family=Orbitron:wght@500;700&family=Special+Elite&family=Bebas+Neue&family=IM+Fell+English:ital@0;1&family=EB+Garamond:wght@400;600&family=Shippori+Mincho+B1:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0f0d0e; --panel:#181416; --panel2:#201a1d; --line:#352a2f; --text:#ece4dc; --muted:#a39791;
+  --accent:#c2352f; --accent2:#e0a24a; --ok:#5fae6e; --bad:#e0574f; --dot:#3a2e33;
+}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at top,#22161a 0%,var(--bg) 60%);color:var(--text);font:15px/1.5 Inter,system-ui,sans-serif;min-height:100vh}
+h1,h2,h3{font-family:Cinzel,serif;letter-spacing:.04em;margin:0}
+button{font:inherit;cursor:pointer}
+input,select,textarea{font:inherit;color:var(--text);background:var(--field);border:1px solid var(--line);border-radius:8px;padding:7px 9px;width:100%}
+textarea{min-height:70px;resize:vertical}
+label{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0 0 4px}
+.wrap{max-width:1240px;margin:0 auto;padding:16px}
+header.top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--line);background:var(--hdr);position:sticky;top:0;z-index:5;backdrop-filter:blur(6px)}
+.brand{display:flex;align-items:baseline;gap:10px}
+.brand h1{font-size:20px;color:var(--accent2)}
+.brand span{color:var(--muted);font-size:12px;letter-spacing:.15em;text-transform:uppercase}
+.bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.btn{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:7px 12px}
+.btn:hover{border-color:var(--accent2)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent,#fff)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.small{padding:4px 9px;font-size:13px}
+.btn.ghost{background:transparent}
+.tabs{display:flex;gap:4px;margin:14px 0}
+.tab{flex:1;padding:10px;text-align:center;background:var(--panel);border:1px solid var(--line);border-radius:10px;color:var(--muted);font-family:Cinzel,serif}
+.tab.on{color:var(--text);border-color:var(--accent);box-shadow:inset 0 -2px 0 var(--accent)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+.panel h2{font-size:17px;margin-bottom:10px;color:var(--accent2)}
+.panel h3{font-size:13px;margin:14px 0 6px;color:var(--muted)}
+.layout{display:grid;grid-template-columns:290px 1fr;gap:14px;align-items:start}
+@media(max-width:860px){.layout{grid-template-columns:1fr}}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+@media(max-width:760px){.grid2,.grid3,.grid4{grid-template-columns:1fr 1fr}}
+.list{display:flex;flex-direction:column;gap:4px;max-height:70vh;overflow:auto}
+.li{display:flex;justify-content:space-between;align-items:center;gap:6px;text-align:left;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:7px 10px;color:var(--text)}
+.li.on{border-color:var(--accent)}
+.li small{color:var(--muted);font-size:11px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.card{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:left;color:var(--text)}
+.card.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.card b{font-family:Cinzel,serif;display:block;margin-bottom:2px;font-size:14px}
+.card small{color:var(--muted);display:block;line-height:1.3;font-size:12px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 2px;border-bottom:1px dashed var(--line2)}
+.row:last-child{border-bottom:0}
+.row .name{flex:1;min-width:0}
+.dots{display:flex;gap:4px;align-items:center}
+.dot{width:16px;height:16px;border-radius:50%;border:1.5px solid var(--dotline);background:var(--dot);padding:0}
+.dot.on{background:var(--accent);border-color:var(--accent);box-shadow:0 0 6px var(--glow)}
+.dot.star{border-radius:3px;transform:rotate(45deg);width:13px;height:13px;margin-left:3px}
+.dot.star.on{background:var(--accent2);border-color:var(--accent2)}
+.die{font-family:"JetBrains Mono",monospace;font-size:12px;color:var(--accent2);min-width:34px;text-align:right}
+.chip{font-size:12px;padding:3px 9px;border-radius:999px;border:1px solid var(--line);background:var(--chipbg);color:var(--muted)}
+.chip.ok{border-color:var(--ok);color:var(--ok)} .chip.bad{border-color:var(--bad);color:var(--bad)} .chip.warn{border-color:var(--accent2);color:var(--accent2)}
+.chip.on{border-color:var(--accent);color:var(--text);background:var(--panel2)}
+button.chip{cursor:pointer}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
+.stat{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.stat label{margin-bottom:0}
+.stat .v{font-family:Cinzel,serif;font-size:20px}
+.stat .v small{font-size:12px;color:var(--muted);font-family:Inter}
+.muted{color:var(--muted)} .note{font-size:13px;color:var(--muted)} .err{color:var(--bad);font-size:13px}
+.badge{display:inline-block;font-size:11px;letter-spacing:.12em;text-transform:uppercase;padding:3px 8px;border-radius:6px;background:var(--accent);color:var(--on-accent,#fff)}
+.badge.alt{background:#3a2e33}
+.sb h2{font-size:24px;color:var(--text);margin:6px 0 8px}
+.sb p{margin:6px 0}
+.sb .rollable{background:none;border:0;color:var(--text);padding:0;font-weight:600;text-align:left}
+.rollable:hover{color:var(--accent2);text-decoration:underline dotted}
+.atk{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:6px 8px;border:1px solid var(--line);border-radius:8px;margin:4px 0;background:var(--deep2)}
+.atk .rollable{font-weight:600}
+.pre{white-space:pre-wrap}
+.atkedit{display:grid;grid-template-columns:1.4fr 1fr .9fr .8fr .6fr 1.3fr auto;gap:5px;margin:4px 0}
+.atkedit input,.atkedit select{padding:5px 6px;font-size:13px}
+@media(max-width:760px){.atkedit{grid-template-columns:1fr 1fr}}
+.meter{height:7px;border-radius:4px;background:var(--line2);overflow:hidden;margin-top:4px}
+.meter i{display:block;height:100%;background:var(--accent)}
+.meter.dor i{background:var(--accent2)}
+.meter.ok i{background:var(--ok)}
+.units{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:10px}
+.unit{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px}
+.unit.out{opacity:.45}
+.unit.turn{border-color:var(--accent2);box-shadow:0 0 0 1px var(--accent2)}
+.unit h3{font-size:15px;color:var(--text);margin:0}
+.uline{display:flex;align-items:center;gap:6px;margin-top:6px;flex-wrap:wrap}
+.uline .sq{width:26px;height:26px;border-radius:7px;border:1px solid var(--line);background:var(--field);color:var(--text);padding:0}
+.fase{margin-top:6px;padding:6px 8px;border-radius:8px;border:1px solid var(--accent2);color:var(--accent2);font-size:13px}
+.init{display:flex;flex-direction:column;gap:4px}
+.init .it{display:flex;gap:8px;align-items:center;padding:5px 8px;border-radius:8px;background:var(--panel2);border:1px solid var(--line)}
+.init .it.on{border-color:var(--accent2)}
+.card-face{font-family:Cinzel,serif;font-size:16px;min-width:42px;text-align:center}
+.red{color:#e0574f}
+.roller{position:fixed;right:16px;bottom:16px;width:min(390px,calc(100vw - 32px));background:var(--deep2);border:1px solid var(--accent);border-radius:14px;box-shadow:0 10px 40px rgba(0,0,0,.6);z-index:20;display:none}
+.roller.open{display:block}
+.roller .hd{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line)}
+.roller .bd{padding:12px 14px;max-height:72vh;overflow:auto}
+.result{margin:10px 0;padding:10px;border-radius:10px;background:var(--deep);border:1px solid var(--line);text-align:center}
+.result .total{font-family:Cinzel,serif;font-size:34px;line-height:1}
+.result .verdict{font-family:Cinzel,serif;margin-top:4px}
+.result .chain{font-family:"JetBrains Mono",monospace;font-size:12px;color:var(--muted);margin-top:6px}
+.result .dmg{margin-top:8px;font-family:Cinzel,serif;font-size:18px}
+.v-ok{color:var(--ok)} .v-crit{color:var(--accent2)} .v-bad{color:var(--bad)}
+.hist{font-size:12px;color:var(--muted);border-top:1px solid var(--line);margin-top:8px;padding-top:6px}
+.hist div{padding:2px 0}
+.fab{position:fixed;right:16px;bottom:16px;z-index:19;border-radius:999px;padding:12px 18px;background:var(--accent);color:var(--on-accent,#fff);border:0;font-family:Cinzel,serif;box-shadow:0 6px 20px rgba(0,0,0,.5)}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.65);display:none;align-items:center;justify-content:center;z-index:30;padding:16px}
+.modal.open{display:flex}
+.modal .box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;width:min(560px,100%)}
+.modal{align-items:flex-start;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:56px 12px 24px}
+.modal .box{max-height:none;overflow:visible;margin:0 auto}
+.modal-x{position:fixed;top:max(10px,env(safe-area-inset-top));right:12px;z-index:31;width:40px;height:40px;border-radius:50%;border:1px solid var(--accent2);background:var(--panel2);color:var(--text);font-size:18px;display:none}
+.modal.open ~ .modal-x{display:block}
+body.modal-on{overflow:hidden}
+.roller .bd{max-height:min(70vh,calc(100dvh - 140px))}
+.toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--accent2);padding:8px 14px;border-radius:10px;z-index:40;display:none;font-size:14px}
+.inline{display:flex;gap:8px;align-items:center}
+.chk{display:flex;gap:6px;align-items:center;text-transform:none;letter-spacing:0;font-size:14px;color:var(--text);margin:4px 0}
+.chk input{width:auto}
+.sub{display:flex;gap:4px;margin-bottom:10px}
+.sub .btn.on{border-color:var(--accent);color:#fff}
+/* ===================== TEMAS POR MÓDULO ===================== */
+:root{--fh:Cinzel,serif;--fb:Inter,system-ui,sans-serif;--field:#110e10;--line2:#2a2226;--hdr:rgba(15,13,14,.85);--deep:#0f0c0d;--deep2:#151113;--chipbg:#120f11;--dotline:#5a4850;--onbtn:#fff;--glow:rgba(194,53,47,.6);--radius:14px;
+  --bgimg:radial-gradient(ellipse at top,#22161a 0%,var(--bg) 60%);--hp:#c2352f;--san:#6f8fd8;--res:#e0a24a;--ext:#9b7bd1}
+body{background:var(--bgimg);background-attachment:fixed;font-family:var(--fb)}
+h1,h2,h3,.tab,.card b,.step b,.stat .v,.result .total,.result .verdict,.fab,.cost,.help h3{font-family:var(--fh)}
+.panel,.modal .box,.roller{border-radius:var(--radius)}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:50;opacity:0}
+body::after{content:"";position:fixed;pointer-events:none;z-index:0}
+.wrap,header.top{position:relative;z-index:1}
+/* HUD */
+.hud{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin:12px 0 0;padding:10px 14px;border:1px solid var(--line);border-radius:var(--radius);background:var(--panel);position:relative;overflow:hidden}
+.hud .tag{font-family:var(--fh);font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--accent2);white-space:nowrap}
+.hud .tag small{display:block;font-size:10px;letter-spacing:.12em;color:var(--muted)}
+.hud .who{flex:1;min-width:120px;font-family:var(--fh);font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hud .who small{display:block;font-family:var(--fb);font-size:11px;color:var(--muted);letter-spacing:.06em}
+.hud .meters{display:flex;gap:12px;flex-wrap:wrap}
+.hud .m{min-width:92px}
+.hud .m span{display:flex;justify-content:space-between;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.hud .m span b{font-family:"JetBrains Mono",monospace;color:var(--text);letter-spacing:0}
+.hud .m i{display:block;height:6px;border-radius:3px;background:var(--line2);overflow:hidden;margin-top:3px}
+.hud .m i u{display:block;height:100%;text-decoration:none;background:var(--c,var(--accent))}
+@media(max-width:600px){.hud .meters{width:100%}.hud .m{flex:1;min-width:0}}
+
+/* ---------- CYBERPUNK: terminal neon ---------- */
+body[data-theme=cyberpunk]{--on-accent:#14030a;--bg:#05070d;--panel:#0a0f1a;--panel2:#0e1524;--line:#1d3550;--line2:#13233a;--text:#d6f4ff;--muted:#6f8ba3;--accent:#ff2a6d;--accent2:#05d9e8;--ok:#39ff9f;--bad:#ff3860;--dot:#0d1a2b;--field:#060b14;--hdr:rgba(5,7,13,.9);--deep:#04080f;--deep2:#070c16;--chipbg:#08101c;--dotline:#1f4a6e;--glow:rgba(255,42,109,.7);--radius:2px;
+  --fh:Orbitron,"JetBrains Mono",monospace;--fb:"JetBrains Mono",ui-monospace,monospace;--hp:#ff2a6d;--san:#05d9e8;--res:#f9f871;--ext:#39ff9f;
+  --bgimg:linear-gradient(rgba(5,217,232,.05) 1px,transparent 1px) 0 0/100% 32px,linear-gradient(90deg,rgba(5,217,232,.05) 1px,transparent 1px) 0 0/32px 100%,radial-gradient(ellipse at top,#121c33 0%,#05070d 65%)}
+body[data-theme=cyberpunk]::before{opacity:1;background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 1px,transparent 1px 3px)}
+body[data-theme=cyberpunk] .panel,body[data-theme=cyberpunk] .hud{clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,14px 100%,0 calc(100% - 14px));border-color:#1d3550;box-shadow:inset 0 0 0 1px rgba(5,217,232,.08)}
+body[data-theme=cyberpunk] .panel h2,body[data-theme=cyberpunk] .hud .tag{text-shadow:0 0 8px rgba(5,217,232,.7);text-transform:uppercase;letter-spacing:.12em}
+body[data-theme=cyberpunk] .panel h2::before{content:"// ";color:var(--accent)}
+body[data-theme=cyberpunk] .btn.primary,body[data-theme=cyberpunk] .fab{box-shadow:0 0 14px rgba(255,42,109,.55)}
+body[data-theme=cyberpunk] .hud::after{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:linear-gradient(90deg,transparent,var(--accent2),transparent);animation:cpScan 3s linear infinite}
+@keyframes cpScan{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+
+/* ---------- SLASHER: VHS / fita de vídeo ---------- */
+body[data-theme=slasher]{--bg:#080606;--panel:#110b0b;--panel2:#170f0f;--line:#3a1a1a;--line2:#2a1414;--text:#efe6e1;--muted:#9a8580;--accent:#d10f1a;--accent2:#f2f2f2;--ok:#8fbf7a;--bad:#ff2d2d;--dot:#1d1010;--field:#0b0707;--hdr:rgba(8,6,6,.92);--deep:#070404;--deep2:#0e0808;--chipbg:#0e0808;--dotline:#5c2525;--glow:rgba(209,15,26,.75);--radius:4px;
+  --fh:"Special Elite","Courier New",monospace;--fb:Inter,system-ui,sans-serif;--hp:#d10f1a;--san:#c9c9c9;--res:#8a8a8a;--ext:#ff6b2d;
+  --bgimg:radial-gradient(ellipse at 50% 0%,#2a0b0d 0%,#080606 55%),#080606}
+body[data-theme=slasher]::before{opacity:1;background:repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 4px),radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.65) 100%);animation:vhs 6s steps(1) infinite}
+@keyframes vhs{0%,92%,100%{transform:none}93%{transform:translateX(2px)}95%{transform:translateX(-3px)}97%{transform:translateY(1px)}}
+body[data-theme=slasher] .panel h2{color:var(--accent);letter-spacing:.08em}
+body[data-theme=slasher] .hud .tag{color:#fff}
+body[data-theme=slasher] .hud .tag::before{content:"● ";color:var(--accent);animation:blink 1.2s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+body[data-theme=slasher] .hud{font-family:"Special Elite",monospace;background:linear-gradient(180deg,#140c0c,#0d0808)}
+
+/* ---------- HORROR CÓSMICO: dossiê em papel envelhecido ---------- */
+body[data-theme=cosmico]{--on-accent:#06120c;--bg:#0d0f0c;--panel:#1a1914;--panel2:#22201a;--line:#3d3a2c;--line2:#2c2a20;--text:#e8dfc8;--muted:#a49a7e;--accent:#4f8a6b;--accent2:#c9b27a;--ok:#7fae7a;--bad:#c4583f;--dot:#26241c;--field:#13120e;--hdr:rgba(13,15,12,.9);--deep:#0f0e0b;--deep2:#161510;--chipbg:#13120e;--dotline:#5b5640;--glow:rgba(79,138,107,.7);--radius:3px;
+  --fh:"IM Fell English",Georgia,serif;--fb:Georgia,"Times New Roman",serif;--hp:#a8423a;--san:#4f8a6b;--res:#c9b27a;--ext:#6e5aa8;
+  --bgimg:radial-gradient(ellipse at 20% 0%,#1f2a22 0%,transparent 55%),radial-gradient(ellipse at 90% 100%,#171f2a 0%,transparent 50%),#0d0f0c}
+body[data-theme=cosmico]::before{opacity:.5;background:radial-gradient(ellipse at center,transparent 50%,rgba(0,0,0,.7) 100%)}
+body[data-theme=cosmico] .panel{background:linear-gradient(180deg,#1d1b15,#17160f);box-shadow:0 1px 0 rgba(201,178,122,.08) inset}
+body[data-theme=cosmico] .panel h2{font-style:italic;border-bottom:1px solid var(--line);padding-bottom:6px}
+body[data-theme=cosmico] .hud{background:#e3d6b4;color:#2a2418;border-color:#b9a77a}
+body[data-theme=cosmico] .hud .tag{color:#7a1f16;font-family:"JetBrains Mono",monospace;font-size:11px;border:2px solid #7a1f16;padding:2px 6px;transform:rotate(-3deg)}
+body[data-theme=cosmico] .hud .tag small{color:#7a1f16}
+body[data-theme=cosmico] .hud .who,body[data-theme=cosmico] .hud .m span b{color:#2a2418}
+body[data-theme=cosmico] .hud .who small,body[data-theme=cosmico] .hud .m span{color:#6b5f45}
+body[data-theme=cosmico] .hud .m i{background:#c8b98f}
+
+/* ---------- FANTASIA: pergaminho e ouro ---------- */
+body[data-theme=fantasia]{--bg:#0b0b0a;--panel:rgba(16,16,14,.86);--panel2:rgba(26,26,23,.9);--line:rgba(226,219,202,.26);--line2:rgba(226,219,202,.1);--text:#e8e3d6;--muted:#9c978a;--accent:#d8d1bf;--accent2:#f3eee2;--on-accent:#0b0b0a;--ok:#7fb36f;--bad:#d0584c;--dot:#141412;--field:rgba(8,8,7,.8);--hdr:rgba(8,8,7,.88);--deep:#090908;--deep2:#121210;--chipbg:rgba(8,8,7,.7);--dotline:rgba(226,219,202,.45);--glow:rgba(255,255,255,.55);--radius:2px;
+  --fh:Jost,"Futura","Century Gothic",sans-serif;--fb:Jost,"Futura","Century Gothic",sans-serif;--hp:#b8302c;--san:#4b9a46;--res:#3d6fd0;--ext:#c9a24d;
+  --tes-strong:rgba(236,230,214,.72);
+  --bgimg:radial-gradient(ellipse 80% 45% at 50% 0%,rgba(255,255,255,.07),transparent 70%),radial-gradient(ellipse at 50% 120%,#000 0%,transparent 60%),linear-gradient(180deg,#161614,#0b0b0a 40%,#070706)}
+body[data-theme=fantasia] h1,body[data-theme=fantasia] h2,body[data-theme=fantasia] h3{text-transform:uppercase;letter-spacing:.2em;font-weight:500}
+body[data-theme=fantasia] header.top{border-bottom:1px solid var(--line)}
+body[data-theme=fantasia] .brand h1{font-family:Cinzel,serif;letter-spacing:.24em;color:var(--accent2);font-weight:500;text-shadow:0 0 14px rgba(255,255,255,.15)}
+body[data-theme=fantasia] .panel{border:1px solid var(--line);box-shadow:0 12px 30px rgba(0,0,0,.5),inset 0 0 0 4px rgba(0,0,0,.35),inset 0 0 0 5px rgba(226,219,202,.07);position:relative}
+body[data-theme=fantasia] .panel::before,body[data-theme=fantasia] .panel::after{content:"◆";position:absolute;left:50%;transform:translateX(-50%);font-size:9px;line-height:1;color:var(--tes-strong)}
+body[data-theme=fantasia] .panel::before{top:-5px}body[data-theme=fantasia] .panel::after{bottom:-5px}
+body[data-theme=fantasia] .panel h2{display:flex;align-items:center;gap:14px;font-size:14px;letter-spacing:.3em;color:var(--accent2)}
+body[data-theme=fantasia] .panel h2::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--tes-strong),transparent)}
+body[data-theme=fantasia] .panel h3{font-size:12px;letter-spacing:.24em;color:var(--muted)}
+body[data-theme=fantasia] .tabs{gap:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:linear-gradient(90deg,transparent,rgba(0,0,0,.6) 15%,rgba(0,0,0,.6) 85%,transparent)}
+body[data-theme=fantasia] .tab{background:none;border:0;border-radius:0;text-transform:uppercase;letter-spacing:.26em;font-size:13px;color:var(--muted)}
+body[data-theme=fantasia] .tab.on{color:var(--accent2);box-shadow:none;text-shadow:0 0 12px rgba(255,255,255,.45);background:radial-gradient(ellipse at center,rgba(255,255,255,.1),transparent 70%)}
+body[data-theme=fantasia] .card{background:rgba(0,0,0,.45);border:1px solid var(--line2);border-radius:2px;transition:background .15s,border-color .15s}
+body[data-theme=fantasia] button.card:hover{background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.07) 30%,rgba(255,255,255,.07) 70%,rgba(255,255,255,0));border-color:var(--line)}
+body[data-theme=fantasia] .card.on{border-color:var(--tes-strong);box-shadow:0 0 0 1px rgba(236,230,214,.25),0 0 18px rgba(255,255,255,.08) inset}
+body[data-theme=fantasia] .card b{text-transform:uppercase;letter-spacing:.16em;font-weight:500;color:var(--accent2)}
+body[data-theme=fantasia] .btn{background:rgba(0,0,0,.55);border-color:var(--line);border-radius:2px}
+body[data-theme=fantasia] .btn:hover{border-color:var(--tes-strong);background:rgba(255,255,255,.06)}
+body[data-theme=fantasia] .btn.primary{background:linear-gradient(180deg,#efe9da,#c9c1ad);border-color:#efe9da;color:#0b0b0a;font-weight:600;text-transform:uppercase;letter-spacing:.14em}
+body[data-theme=fantasia] input,body[data-theme=fantasia] select,body[data-theme=fantasia] textarea{border-radius:2px;border-color:var(--line)}
+body[data-theme=fantasia] .chip{border-radius:2px;letter-spacing:.04em}
+body[data-theme=fantasia] .dot{border-radius:0;transform:rotate(45deg)}
+body[data-theme=fantasia] .dot.on{background:var(--accent2);border-color:var(--accent2);box-shadow:0 0 8px rgba(255,255,255,.5)}
+body[data-theme=fantasia] .stat{background:rgba(0,0,0,.45);border-radius:2px;border-color:var(--line2)}
+body[data-theme=fantasia] .modal .box{border-color:var(--tes-strong);background:rgba(12,12,11,.97)}
+body[data-theme=fantasia] .hud{position:relative;background:linear-gradient(90deg,transparent,rgba(0,0,0,.7) 12%,rgba(0,0,0,.7) 88%,transparent);border:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);border-radius:0;box-shadow:none;overflow:visible}
+body[data-theme=fantasia] .hud::before,body[data-theme=fantasia] .hud::after{content:"";position:absolute;top:50%;width:9px;height:9px;border:1px solid var(--tes-strong);background:#0b0b0a;transform:translateY(-50%) rotate(45deg)}
+body[data-theme=fantasia] .hud::before{left:-4px}body[data-theme=fantasia] .hud::after{right:-4px}
+body[data-theme=fantasia] .hud .tag{color:var(--accent2);letter-spacing:.3em}
+body[data-theme=fantasia] .hud .who{text-transform:uppercase;letter-spacing:.14em;font-weight:500}
+body[data-theme=fantasia] .hud .m i{height:9px;border-radius:9px;background:rgba(0,0,0,.75);border:1px solid rgba(226,219,202,.35)}
+body[data-theme=fantasia] .hud .m i u{border-radius:9px;background:linear-gradient(180deg,rgba(255,255,255,.35),var(--c) 45%,rgba(0,0,0,.45)),var(--c)}
+html:has(body[data-theme=fantasia]){background:#0b0b0a}
+
+/* ---------- JUJUTSU KAIZEN: energia amaldiçoada ---------- */
+body[data-theme=jjk]{--bg:#07060f;--panel:#0f0d1c;--panel2:#151226;--line:#2c2550;--line2:#1d1938;--text:#ece9ff;--muted:#9590b8;--accent:#6c3cf0;--accent2:#4fc3ff;--ok:#5fd6a0;--bad:#ff4d6d;--dot:#16132b;--field:#0b0918;--hdr:rgba(7,6,15,.9);--deep:#080716;--deep2:#0d0b1e;--chipbg:#0b0918;--dotline:#3d3470;--glow:rgba(108,60,240,.75);--radius:6px;
+  --fh:"Shippori Mincho B1","Noto Serif JP",serif;--fb:Inter,system-ui,sans-serif;--hp:#e0405e;--san:#8f8ab8;--res:#4fc3ff;--ext:#b07cff;
+  --bgimg:radial-gradient(ellipse at 15% 0%,rgba(108,60,240,.28) 0%,transparent 50%),radial-gradient(ellipse at 100% 100%,rgba(79,195,255,.14) 0%,transparent 45%),#07060f}
+body[data-theme=jjk]::after{content:"呪術";right:-10px;bottom:-40px;font-family:"Shippori Mincho B1",serif;font-size:min(42vw,360px);line-height:1;color:rgba(108,60,240,.06);writing-mode:vertical-rl}
+body[data-theme=jjk] .panel{border-left:2px solid var(--accent)}
+body[data-theme=jjk] .panel h2{color:#fff;text-shadow:0 0 12px rgba(108,60,240,.8)}
+body[data-theme=jjk] .hud{border-color:#3d3470;background:linear-gradient(90deg,rgba(108,60,240,.18),rgba(15,13,28,.9) 40%)}
+body[data-theme=jjk] .hud .tag{font-size:13px;color:#fff;text-shadow:0 0 10px var(--accent)}
+body[data-theme=jjk] .hud .m.res u{box-shadow:0 0 8px var(--res)}
+body[data-theme=jjk] .btn.primary,body[data-theme=jjk] .fab{background:linear-gradient(135deg,#6c3cf0,#3a7bff);border-color:#6c3cf0;box-shadow:0 0 16px rgba(108,60,240,.55)}
+
+/* ---------- THE WITCHER ---------- */
+body[data-theme=witcher]{--bg:#121110;--panel:#1b1917;--panel2:#24211e;--line:#4a3f33;--line2:#2c2722;--text:#e3dccd;--muted:#9d958a;--accent:#9e1b1b;--accent2:#c4a265;--on-accent:#f6f0e2;--ok:#7fae6a;--bad:#d0533f;--dot:#1d1c1a;--field:#0f0e0d;--hdr:rgba(14,13,12,.94);--deep:#0e0d0c;--deep2:#171513;--chipbg:#0f0e0d;--dotline:#6b5a40;--glow:rgba(196,162,101,.5);--radius:1px;
+  --fh:Cinzel,"Trajan Pro",Georgia,serif;--fb:Georgia,"Times New Roman",serif;--hp:#a52a2a;--san:#7f93b8;--res:#c4a265;--ext:#9e1b1b;
+  --bgimg:radial-gradient(ellipse 60% 30% at 50% 0%,rgba(196,162,101,.09),transparent 70%),radial-gradient(circle at 20% 30%,rgba(255,255,255,.025) 0 1px,transparent 2px) 0 0/7px 7px,radial-gradient(circle at 70% 60%,rgba(0,0,0,.3) 0 1px,transparent 2px) 0 0/11px 11px,radial-gradient(ellipse at 50% 120%,rgba(0,0,0,.9),transparent 60%),linear-gradient(180deg,#1b1916,#121110 40%,#0b0a09)}
+body[data-theme=witcher]::after{content:"";position:fixed;right:4%;top:70px;width:240px;height:280px;pointer-events:none;z-index:0;opacity:.35;
+  background:linear-gradient(115deg,transparent 46%,rgba(150,22,22,.9) 48.5%,rgba(90,10,10,.6) 50%,transparent 51%) 0 0/100% 100% no-repeat,linear-gradient(115deg,transparent 46%,rgba(150,22,22,.9) 48.5%,rgba(90,10,10,.6) 50%,transparent 51%) 36px 16px/100% 100% no-repeat,linear-gradient(115deg,transparent 46%,rgba(150,22,22,.9) 48.5%,rgba(90,10,10,.6) 50%,transparent 51%) 72px 32px/100% 100% no-repeat}
+body[data-theme=witcher] h1,body[data-theme=witcher] h2,body[data-theme=witcher] h3{text-transform:uppercase;letter-spacing:.16em;font-weight:600}
+body[data-theme=witcher] .brand h1{background:linear-gradient(180deg,#fff 0%,#d9dde0 45%,#8f969c 55%,#e6e9eb 100%);-webkit-background-clip:text;background-clip:text;color:transparent;letter-spacing:.22em}
+body[data-theme=witcher] .panel{background:linear-gradient(rgba(196,162,101,.75),rgba(196,162,101,.75)) left 6px top 6px/16px 1px no-repeat,linear-gradient(rgba(196,162,101,.75),rgba(196,162,101,.75)) left 6px top 6px/1px 16px no-repeat,linear-gradient(rgba(196,162,101,.75),rgba(196,162,101,.75)) right 6px top 6px/16px 1px no-repeat,linear-gradient(rgba(196,162,101,.75),rgba(196,162,101,.75)) right 6px top 6px/1px 16px no-repeat,linear-gradient(rgba(196,162,101,.75),rgba(196,162,101,.75)) left 6px bottom 6px/16px 1px no-repeat,linear-gradient(rgba(196,162,101,.75),rgba(196,162,101,.75)) left 6px bottom 6px/1px 16px no-repeat,linear-gradient(rgba(196,162,101,.75),rgba(196,162,101,.75)) right 6px bottom 6px/16px 1px no-repeat,linear-gradient(rgba(196,162,101,.75),rgba(196,162,101,.75)) right 6px bottom 6px/1px 16px no-repeat,linear-gradient(180deg,rgba(32,29,26,.96),rgba(19,17,15,.96));border:1px solid var(--line);box-shadow:inset 0 0 0 3px rgba(0,0,0,.45),inset 0 0 0 4px rgba(196,162,101,.14),0 10px 28px rgba(0,0,0,.45)}
+body[data-theme=witcher] .panel h2{color:#d9dde0;border-bottom:1px solid var(--line);padding-bottom:8px;box-shadow:0 1px 0 0 rgba(158,27,27,.6)}
+body[data-theme=witcher] .panel h2::before{content:"◆ ";color:var(--accent);font-size:.75em;vertical-align:2px}
+body[data-theme=witcher] .panel h3{color:var(--accent2);letter-spacing:.18em}
+body[data-theme=witcher] .hud{border:1px solid #6b5a40;background:linear-gradient(rgba(196,162,101,.75),rgba(196,162,101,.75)) left 6px top 6px/16px 1px no-repeat,linear-gradient(rgba(196,162,101,.75),rgba(196,162,101,.75)) left 6px top 6px/1px 16px no-repeat,linear-gradient(rgba(196,162,101,.75),rgba(196,162,101,.75)) right 6px top 6px/16px 1px no-repeat,linear-gradient(rgba(196,162,101,.75),rgba(196,162,101,.75)) right 6px top 6px/1px 16px no-repeat,linear-gradient(rgba(196,162,101,.75),rgba(196,162,101,.75)) left 6px bottom 6px/16px 1px no-repeat,linear-gradient(rgba(196,162,101,.75),rgba(196,162,101,.75)) left 6px bottom 6px/1px 16px no-repeat,linear-gradient(rgba(196,162,101,.75),rgba(196,162,101,.75)) right 6px bottom 6px/16px 1px no-repeat,linear-gradient(rgba(196,162,101,.75),rgba(196,162,101,.75)) right 6px bottom 6px/1px 16px no-repeat,linear-gradient(180deg,rgba(36,32,28,.97),rgba(18,16,14,.97));box-shadow:inset 0 0 0 3px rgba(0,0,0,.45),inset 0 0 0 4px rgba(196,162,101,.2)}
+body[data-theme=witcher] .hud .tag{color:var(--accent2);letter-spacing:.24em;font-family:Cinzel,Georgia,serif}
+body[data-theme=witcher] .hud .tag::before{content:"";display:inline-block;width:18px;height:18px;margin-right:8px;vertical-align:-4px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#eef0f1 0%,#b9bec2 30%,#7d8389 62%,#454a4f 100%);box-shadow:0 0 0 1px #2a2c2e,0 0 0 2px #8d939a}
+body[data-theme=witcher] .tab.on,body[data-theme=witcher] .step.on{color:var(--accent2);border-color:var(--accent);box-shadow:inset 0 -2px 0 var(--accent)}
+body[data-theme=witcher] .card.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent),0 0 14px rgba(158,27,27,.35)}
+body[data-theme=witcher] .chip{border-color:#6b5a40;font-family:Cinzel,Georgia,serif;letter-spacing:.08em}
+body[data-theme=witcher] .btn{font-family:Cinzel,Georgia,serif;letter-spacing:.06em}
+body[data-theme=witcher] .btn.primary,body[data-theme=witcher] .fab{background:linear-gradient(180deg,#8e1b1b,#5e1010);border:1px solid var(--accent2);color:#f6f0e2;box-shadow:0 0 0 2px rgba(0,0,0,.5),0 4px 14px rgba(0,0,0,.5)}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><h1>Full House</h1><span>Ameaças e Encontros · Engine de TTRPG</span></div>
+  <div class="bar">
+    <select id="campMod" data-camp="1" aria-label="Módulo da campanha" style="width:auto;min-width:170px"></select>
+    <button class="btn small" data-act="export">Exportar</button>
+    <button class="btn small" data-act="import">Importar</button>
+  </div>
+</header>
+<div class="wrap">
+  <div class="tabs">
+    <button class="tab" data-tab="ameacas">Ameaças</button>
+    <button class="tab" data-tab="encontros">Encontros</button>
+    <button class="tab" data-tab="combate">Combate</button>
+  </div>
+  <div id="view"></div>
+</div>
+<button class="fab" id="fab" data-act="openRoller">🎲 Rolar</button>
+<div class="roller" id="roller"></div>
+<div class="modal" id="modal"><div class="box" id="modalBox"></div></div><button class="modal-x" data-act="closeModal" aria-label="Fechar">✕</button>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ===================== DADOS DO SISTEMA ===================== */
+const ATTRS=[["FOR","Força"],["CON","Constituição"],["AGI","Agilidade"],["TAM","Tamanho"],["CRE","Crédito"],["INT","Inteligência"],["POD","Poder"]];
+const GENERAL=["Atletismo","Briga","Armas Brancas","Pontaria","Esquiva","Fortitude","Vontade","Furtividade","Percepção","Investigação","Intuição","Acadêmicos","Medicina","Sobrevivência","Condução","Persuasão","Enganação","Intimidação"];
+const MODS={generico:{nome:"Genérico",skills:[]},cyberpunk:{nome:"Cyberpunk",skills:["Hacking","Cibertecnologia"]},slasher:{nome:"Slasher",skills:["Improviso","Ocultismo"]},cosmico:{nome:"Horror Cósmico",skills:["Ocultismo","Mitos"]},fantasia:{nome:"Fantasia",skills:["Arcanismo","Ofícios"]},jjk:{nome:"Jujutsu Kaizen",skills:["Feitiçaria","Controle Amaldiçoado"]},witcher:{nome:"The Witcher",skills:["Alquimia","Magia"]}};
+const WCATS_MOD={fantasia:["Desarmado","Impacto","Lâminas e Pontas","Arcos e Bestas","Arremesso"],witcher:["Desarmado","Impacto","Lâminas e Pontas","Arcos e Bestas","Arremesso"],cosmico:["Desarmado","Impacto","Lâminas e Pontas","Arcos e Bestas","Atordoantes","Pistolas","Rifles","Espingardas","Submetralhadoras","Metralhadoras","Explosivos e Pesadas"]};
+const inMod=m=>!store.mod||m===store.mod||m==="generico";
+const DICE=[4,4,6,8,10,12,12];
+const dieName=l=>l===6?"2d12↑":"d"+DICE[l];
+const LVL=["Sem treino","Iniciante","Competente","Experiente","Especialista","Mestre","Lendário"];
+const DIFFS=[[3,"Fácil"],[5,"Normal"],[7,"Difícil"],[9,"Muito difícil"],[11,"Extremo"],[13,"Lendário"]];
+const TIERS={
+  figurante:{nome:"Figurante",pts:0,fix:2,mult:1,desc:"Civis e vítimas. Vida (CON+TAM)×1, sai com 4 PD.",tpl:{a:[1,1,1,1,1,1,1],main:2,other:0,pm:0,sorte:0,habs:0}},
+  capanga:{nome:"Capanga",pts:1,fix:2,mult:2,desc:"Vida (CON+TAM)×2 (+10 nos módulos de combate). 2 ações fixas, não reage. Bando: com aliados atacando o mesmo alvo, rola 2 ou 3 dados. Sai com 4 PD.",tpl:{a:[2,1,1,2,1,1,1],main:3,other:1,pm:0,sorte:0,habs:0}},
+  profissional:{nome:"Profissional",pts:3,mult:3,desc:"Vida (CON+TAM)×3. Policial, soldado, segurança.",tpl:{a:[2,2,2,2,2,2,2],main:4,other:2,pm:2,sorte:0,habs:1}},
+  elite:{nome:"Elite",pts:6,mult:4,desc:"Vida (CON+TAM)×4. Matador, veterano, braço direito.",tpl:{a:[2,3,3,2,2,3,2],main:4,other:3,pm:4,sorte:4,habs:2}},
+  chefe:{nome:"Chefe",pts:12,mult:5,desc:"Vida (CON+TAM)×5 (+10 por PJ além do 1º). O vilão. Turnos de Chefe (2+ cartas, mesmas ações), Duro na queda, Fase.",tpl:{a:[3,4,3,4,3,3,3],main:5,other:4,pm:4,sorte:6,habs:3}},
+  criatura:{nome:"Criatura",pts:null,mult:null,desc:"Animais e monstros. Escolha o nível que ela representa (Vida e custo dele).",tpl:{a:[3,3,2,3,0,1,1],main:3,other:2,pm:0,sorte:0,habs:0}}
+};
+const DOR_TAB=[["Atordoamento","−1 Ação na próxima rodada"],["Queda","Cai; gasta 1 Ação para se levantar. Caído: Defesa +2 contra ataques de mais de 15 m e −2 contra ataques a até 15 m"],["Distração","Não pode atacar o mesmo alvo no próximo ataque"],["Sangramento","+1 PD por turno até o fim do combate"],["Intimidação","Precisa se afastar do atacante na próxima rodada"],["Desorientação","−1 nos testes de combate no próximo turno"]];
+const CARD_BONUS={A:"+1 nos testes de combate",K:"+1d4 de dano Letal em cada ataque que acertar nesta rodada",Q:"+1 ação extra nesta rodada",J:"recupera 1d4 de PM / EA (sem passar do máximo)"};
+const HABS=[
+["reflexos","Reflexos Rápidos","Na Iniciativa, compra 2 cartas e fica com a melhor."],["frieza","Frieza","1x por combate, carta menor que 6: compra outra."],["casca","Casca Grossa","Reduz em 2 os PD de cada ataque e ignora a 1ª penalidade de Dor por cena."],["adrenalina","Adrenalina","Com metade da Vida ou menos, ataque e Suportar rolam 2 dados e ficam com o maior."],["sortudo","Sortudo","+2 Pontos de Sorte."],["teimoso","Teimoso","1x por sessão, passa automaticamente num teste de Vontade."],["faztudo","Faz-Tudo","1x por cena, uma perícia sem treino conta como treinada até o fim da cena."],["sanguefrio","Sangue-Frio","Escolha uma perícia: nela, você nunca tem falha crítica (NPC: a perícia principal)."],["certeiro","Golpe Certeiro","1x por dia (de jogo), um ataque que acertou causa dano de crítico (dado no máximo + rolagem)."],["duasarmas","Duas Armas","Ataque Duplo: 2 ações, um teste; acertou, soma o dano das duas armas (bônus de FOR + TAM uma vez; no crítico, só a principal no máximo) e o alvo só reage uma vez."],["saque","Saque Rápido","1x por rodada, sacar/trocar/recarregar não gasta ação."],["corredor","Corredor","Mover leva até 12 m por ação; Correr +6 m."],["sentinela","Sentinela","Ações guardadas atacam quem entra ou sai do alcance."],["guarda","Guarda-Costas","Aparar ou Suportar um ataque contra aliado ao lado."],["provocador","Provocador","Distrair: o alvo só pode atacar você."],["olho","Olho Clínico","Analisar vale para todos os aliados."],["atencao","Atenção Total","Nunca é surpreendido; +2 de Defesa (cobertura parcial) na 1ª rodada de emboscada."],["faro","Faro para Encrenca","1x por sessão, pergunta o que é perigoso."],["lider","Líder Nato","1x por rodada, troca a carta de Iniciativa com um aliado ou dá 1 ação a ele."],["recuperacao","Recuperação Rápida","No fim de toda cena, recupera 1 de Vida."],
+["brutamontes","Brutamontes","Bônus corpo a corpo sobe um passo.","FOR 4+"],["gigante","Gigante","Acertar corpo a corpo alvo de TAM menor causa Queda.","TAM 4+"],["peleferro","Pele de Ferro","Ao Suportar, a sobra anula o dobro de Dor.","CON 4+"],["gato","Ágil como Gato","Pode Esquivar de projéteis (tiros, flechas).","Esquiva 4+"],["acrobata","Acrobata","Ao Mover, ignora terreno difícil e passa pelo espaço de inimigos. Quedas de até 6 m não causam dano.","AGI 4+"],["vontadeferro","Vontade de Ferro","1x por sessão, uma perda de Sanidade vira zero.","POD 4+"],["atirador","Atirador","Ignora cobertura parcial.","Pontaria 4+"],["mestrearmas","Mestre de Armas","Contra-ataque ao Aparar com ataque + Defesa do atacante − 2.","Armas Brancas 4+"],["sombra","Sombra","O primeiro ataque contra cada alvo que não percebeu você causa dano de crítico (1x por alvo, por cena).","Furtividade 4+"],["medico","Médico de Campo","No fim da cena, um aliado tratado recupera 1 de Vida (1d6 nos módulos de combate).","Medicina 3+"],["ocultista","Ocultista","+2 Pontos de Magia.","POD 4+ e magia"],["netrunner","Netrunner","Hacking: a Defesa dos sistemas conta 2 a menos e cada acerto tira +2 de Proteção.","Cyberpunk"],["cromado","Cromado","Cyberware custa metade da Humanidade.","Cyberpunk"],["ultima","Última Sobrevivente","1x por sessão, quando ficaria com 0 de Vida, fica com 1.","Slasher"],["armadilheiro","Armadilheiro","Armadilha em 2 ações: Queda e d6 de Dor.","Slasher"],["iniciado","Iniciado","Conjura feitiços de tomos (PM e Sanidade).","Horror Cósmico"],["conjurador","Conjurador","Conhece feitiços.","Fantasia"]
+,["menteafiada","Mente Afiada","1x por sessão, especialização temporária numa perícia até o fim da cena.","INT 4+"],["magnata","Magnata","1x por missão, consegue emprestado um item de até 20 PC.","CRE 4+"],["cirurgiao","Cirurgião","Tratar ferimento custa só 1 ação; 2 vezes por cena no mesmo paciente.","Medicina 4+"],["investigador","Investigador Nato","1x por sessão, pede uma pista ao Mestre.","Investigação 3+"],["volante","Ás do Volante","Uma manobra (1 ação) serve como Esquivar para todos no veículo.","Condução 3+"],["memoria","Memória Fotográfica","Lembra qualquer detalhe de uma cena que já viu."],
+["nervos","Nervos de Aço","Sustos grandes não dão Medo; só testes de Sanidade falhados.","Slasher, Vontade 3+"],["esconderijo","Esconderijo","1x por cena, escondido, o Assassino não o encontra nesta rodada.","Slasher, Furtividade 3+"],["virada","Hora da Virada","1x por sessão, último de pé ou Medo 8+: Medo sem penalidade e próximo acerto no Assassino é crítico.","Slasher · Última Sobrevivente e Vontade 3+"],["armadilhamortal","Armadilha Mortal","Armadilhas também causam 1d10 Letal.","Slasher · Armadilheiro e Improviso 4+"],
+["veralem","Ver Além","1x por cena, percebe algo sobrenatural escondido e perde 1 de Sanidade.","Horror Cósmico, Percepção 3+"],["fragmentada","Mente Fragmentada","Num Surto, rola duas vezes e escolhe.","Horror Cósmico, POD 3+"],["erudito","Erudito Proibido","Decifra tomos na metade do tempo; 1x por sessão identifica criatura e fraqueza.","Horror Cósmico, Mitos 2+ e INT 4+"],["seloancestral","Selo Ancestral","Feitiços de proteção não custam Sanidade.","Horror Cósmico · Iniciado e Ocultismo 3+"],
+["mecanico","Mecânico de Rua","Primeiros socorros em máquinas: reinicia implante, drone ou arma (1 ação, DF 5).","Cyberpunk, Cibertecnologia 3+"],["miraassistida","Mira Assistida","Cobertura quase total conta como parcial.","Cyberpunk, Pontaria 3+ e Olhos de mira"],["fantasma","Fantasma","Antes do alarme, falhas de Hacking não somam Alerta.","Cyberpunk · Netrunner e Furtividade 3+"],["corpoaco","Corpo de Aço","Suportar rola 2 dados e fica com o maior.","Cyberpunk · Cromado e 3+ cyberwares"],
+["escudos","Parede de Escudos","Com escudo, aliados ao lado têm cobertura parcial contra tiros.","Fantasia, Armas Brancas 3+"],["cavaleiro","Cavaleiro","Montado, ataque após Mover rola o dano duas vezes; alvo a pé menor sofre Queda.","Fantasia, Condução 3+"],["arquimago","Arquimago","1x por cena, magia de Nível 1 sem gastar PM.","Fantasia · Conjurador e Arcanismo 4+"],["encantador","Encantador","Prende uma magia de Nível 1 num objeto (1x por sessão, sem PM).","Fantasia · Conjurador e Ofícios 3+"],
+["sentir","Sentir Energia","Sente energia amaldiçoada a 50 m; nunca é surpreendido por maldições.","Jujutsu Kaizen, Controle Amaldiçoado 3+"],["votos","Votos Profundos","Até 5 Votos por Técnica (−5 EA).","Jujutsu Kaizen, Feitiçaria 3+"],["blackflash","Mestre do Black Flash","Golpe reforçado vira Black Flash também com o dado de Controle Amaldiçoado no máximo.","Jujutsu Kaizen, Controle Amaldiçoado 4+ e Briga 3+"],["reversa","Técnica Reversa Avançada","Técnica Reversa custa −2 EA; 1x por cena recupera o dobro.","Jujutsu Kaizen, Feitiçaria 4+ e POD 4+"],["corpoperfeito","Corpo Perfeito","Golpes comuns ferem maldições; Suportar rola 2 dados.","Jujutsu Kaizen · Restrição Celestial e FOR 4+"]
+].map(h=>({id:h[0],nome:h[1],ef:h[2],req:h[3]||""}));
+const HAB=id=>HABS.find(h=>h.id===id);
+const RACAS_T=[["","— sem raça —","",""],["argoniano","Argoniano","Respira debaixo d'água; Fortitude contra doença rola 2 dados.","Pele de Hist: recupera 1d6 Vida por turno, 3 rodadas."],["khajiit","Khajiit","Garras 1D4 Letal +1 Dor; enxerga na penumbra.","Olho da Noite: vê na escuridão total na cena."],["redguard","Redguard","Fortitude contra veneno rola 2 dados.","Ímpeto: Atletismo, Esquiva e Fortitude rolam 2 dados na cena."],["nordico","Nórdico","Imune a frio; dano de Gelo pela metade.","Grito de Guerra: Figurantes e Capangas a 10 m fogem 1d4 rodadas."],["bretao","Bretão","Resistir a magia rola 2 dados.","Pele de Dragão: anula uma magia e recupera o PM."],["imperial","Imperial","Sorte Imperial (riqueza).","Voz do Imperador: humanoides comuns a 10 m param de atacar 1d4 rodadas."],["orc","Orc","Intimidação rola 2 dados.","Fúria Berserker: dano corpo a corpo rola 2 vezes e Dor recebida pela metade, 3 rodadas."],["bosmer","Elfo da Floresta","Pontaria com arcos rola 2 dados.","Comandar Animal: um animal vira aliado na cena."],["altoelfo","Alto Elfo","+6 PM.","Sangue Nobre: recupera 2d6 PM."],["dunmer","Elfo Negro","Dano de Fogo pela metade; nunca pega fogo.","Ira Ancestral: 1d6 Letal em quem o ataca de perto, 3 rodadas."]];
+const RACA_T=id=>RACAS_T.find(r=>r[0]===id&&id);
+
+/* Tabela de Armas: categoria|nome|perícia|dano|alcance|munição|propriedades */
+const WRAW=`Desarmado|Desarmado (soco, chute)|BR|1D4 Dor|Toque||Núcleo: só Dor
+Impacto|Cassetete|AB|1D4+4|Toque||
+Impacto|Nunchaku|AB|1D4+4|Toque||
+Impacto|Soco Inglês|BR|1D3+2|Toque||Oculta
+Impacto|Clava Pequena|AB|1D4+3|Toque||
+Impacto|Clava Grande|AB|1D6+5|Toque||Duas Mãos, Força 3
+Impacto|Chicote|AB|1D3+4|3 m||Alcance
+Impacto|Tocha Ardente|AB|1D6|Toque||Fogo
+Impacto|Garrote|AB|1D6+2|Toque||Estrangular, Oculta
+Lâminas e Pontas|Faca Pequena|AB|1D4+1|Toque||Oculta
+Lâminas e Pontas|Faca Média|AB|1D6+1|Toque||Oculta
+Lâminas e Pontas|Faca Grande|AB|1D6+2|Toque||
+Lâminas e Pontas|Machado/Foice|AB|1D6+3|Toque||
+Lâminas e Pontas|Machado de Lenhador|AB|1D10+2|Toque||Duas Mãos, Força 3
+Lâminas e Pontas|Bengala Espada|AB|1D6+1|Toque||Disfarçada
+Lâminas e Pontas|Espada Leve|AB|1D8+1|Toque||
+Lâminas e Pontas|Espada Média|AB|1D10+1|Toque||
+Lâminas e Pontas|Lança|AB|1D10+1|3 m||Alcance, Arremessável, Duas Mãos
+Lâminas e Pontas|Espada Pesada|AB|1D12+1|Toque||Duas Mãos, Força 3
+Lâminas e Pontas|Motosserra|AB|2D8+1|Toque||Duas Mãos, Perigosa, Não Confiável, Força 3
+Arcos e Bestas|Arco e Flecha|PO|1D6+1|30 m|1|Silenciosa
+Arcos e Bestas|Arco Longo|PO|1D8+2|60 m|1|Duas Mãos, Silenciosa
+Arcos e Bestas|Arco de Guerra|PO|1D10+2|80 m|1|Duas Mãos, Silenciosa, Força 3
+Arcos e Bestas|Funda|PO|1D4+2|20 m|1|Silenciosa
+Arcos e Bestas|Zarabatana|PO|1D3|10 m|1|Oculta, Silenciosa; aceita veneno
+Arcos e Bestas|Besta Leve|PO|1D8+1|40 m|1|Lenta 1, Silenciosa
+Arcos e Bestas|Besta|PO|1D10+1|50 m|1|Lenta 2, Silenciosa, Não Confiável
+Arcos e Bestas|Besta Pesada|PO|1D12+2|60 m|1|Lenta 3, Duas Mãos, Silenciosa, Não Confiável
+Arcos e Bestas|Besta de Repetição|PO|1D6+1|30 m|5|Silenciosa, Não Confiável
+Arcos e Bestas|Besta Composta|PO|1D10+2|60 m|1|Lenta 1, Silenciosa
+Arremesso|Pedra|PO|1D3+2|FOR×5 m||Arremessável
+Arremesso|Shuriken|PO|1D3+1|FOR×5 m||Arremessável, Oculta
+Arremesso|Faca de Arremesso|PO|1D4+1|FOR×5 m||Arremessável, Oculta
+Arremesso|Bumerangue de Guerra|PO|1D4+3|FOR×5 m||Arremessável
+Arremesso|Machadinha de Arremesso|PO|1D6+2|FOR×5 m||Arremessável
+Arremesso|Azagaia|PO|1D8+1|FOR×5 m||Arremessável
+Arremesso|Boleadeira|PO|1D3+2|FOR×5 m||Arremessável, Derruba
+Arremesso|Rede|PO|—|5 m||Arremessável, Prende
+Atordoantes|Spray de Pimenta|PO|—|2 m|25|Atordoar
+Atordoantes|Taser (contato)|AB|1D3|Toque|varia|Atordoar
+Atordoantes|Taser (dardo)|PO|1D3|5 m|3|Atordoar, Não Confiável
+Atordoantes|Cabo Elétrico (220 V)|AB|2D8|Toque||Atordoar, Não Confiável
+Pistolas|Pistola de Pederneira|PO|1D6+1|10 m|1|Lenta 4, Não Confiável
+Pistolas|.25 Derringer (1 cano)|PO|1D6+1|3 m|1|Oculta
+Pistolas|.22 Curta Automática|PO|1D6+1|10 m|6|Oculta
+Pistolas|Revólver .32 / 7.65mm|PO|1D8+1|15 m|6|
+Pistolas|.32 Automática / 7.65mm|PO|1D8+1|15 m|8|
+Pistolas|Revólver .38 / 9mm|PO|1D10+1|15 m|6|
+Pistolas|.38 Automática|PO|1D10+1|15 m|8|
+Pistolas|Revólver .41|PO|1D10+1|15 m|8|
+Pistolas|Luger P08|PO|1D10+1|15 m|8|
+Pistolas|Beretta M9|PO|1D10+1|15 m|15|
+Pistolas|Glock 17 (9mm)|PO|1D10+1|15 m|17|
+Pistolas|Revólver .45|PO|1D10+2|15 m|6|
+Pistolas|.45 Automática|PO|1D10+2|15 m|7|
+Pistolas|Revólver .357 Magnum|PO|1D8+1D4+1|15 m|6|
+Pistolas|Revólver .44 Magnum|PO|1D10+1D4+2|15 m|6|
+Pistolas|IMI Desert Eagle|PO|1D10+1D6+3|15 m|7|Não Confiável
+Rifles|Mosquete .58 Springfield|PO|1D10+4|60 m|1|Lenta 4, Não Confiável
+Rifles|Rifle de Ferrolho .22|PO|1D6+1|30 m|6|
+Rifles|Carabina de Alavanca .30|PO|2D6+1|50 m|6|
+Rifles|Martini-Henry .45|PO|1D8+1D6+3|80 m|1|Lenta 3
+Rifles|Rifle de Ar do Cel. Moran|PO|2D6+1|20 m|1|Silenciosa, Não Confiável
+Rifles|Garand M1 / M2|PO|2D6+4|110 m|8|
+Rifles|Carabina SKS|PO|2D6+1|90 m|10|
+Rifles|Lee-Enfield .303|PO|2D6+4|110 m|10|
+Rifles|Rifle de Ferrolho .30-06|PO|2D6+4|110 m|5|
+Rifles|Rifle Semiautomático .30-06|PO|2D6+4|110 m|5|
+Rifles|Rifle Marlin .444|PO|2D8+4|110 m|5|
+Rifles|Rifle de Elefante (2 canos)|PO|3D6+4|100 m|2|Dois Canos
+Espingardas|Calibre 20 (2 canos)|PO|2D6+1 / 1D6+1 / 1D3+1|10/20/50 m|2|Espalhamento, Dois Canos
+Espingardas|Calibre 16 (2 canos)|PO|2D6+2 / 1D6+1 / 1D4+1|10/20/50 m|2|Espalhamento, Dois Canos
+Espingardas|Calibre 12 (2 canos)|PO|4D6+1 / 2D6+1 / 1D6+1|10/20/50 m|2|Espalhamento, Dois Canos
+Espingardas|Calibre 12 serrada (2 canos)|PO|4D6+1 / 1D6+1|5/10 m|2|Espalhamento, Dois Canos
+Espingardas|Calibre 10 (2 canos)|PO|4D6+2 / 2D6+1 / 1D4+1|10/20/50 m|2|Espalhamento, Dois Canos
+Espingardas|Escopeta Cal. 12 (pump)|PO|4D6+1 / 2D6+1 / 1D6+1|10/20/50 m|5|Espalhamento
+Espingardas|Escopeta Cal. 12 (semiauto)|PO|4D6+1 / 2D6+1 / 1D6+1|10/20/50 m|5|Espalhamento
+Espingardas|Benelli M3 Cal. 12|PO|4D6+1 / 2D6+1 / 1D6+1|10/20/50 m|7|Espalhamento
+Espingardas|SPAS Cal. 12|PO|4D6+1 / 2D6+1 / 1D6+1|10/20/50 m|8|Espalhamento
+Fuzis de Assalto|AK-47 / AKM|PO|2D6+1|100 m|30|Automática
+Fuzis de Assalto|AK-74|PO|2D6+1|110 m|30|Automática
+Fuzis de Assalto|FN FAL|PO|2D6+4|110 m|20|Rajada
+Fuzis de Assalto|Galil|PO|2D6+1|110 m|20|Automática
+Fuzis de Assalto|M16A2|PO|2D6+1|110 m|30|Rajada
+Fuzis de Assalto|M4|PO|2D6+1|90 m|30|Rajada
+Fuzis de Assalto|Steyr AUG|PO|2D6+1|110 m|30|Automática
+Fuzis de Assalto|Beretta M70/90|PO|2D6+1|110 m|30|Automática
+Fuzis de Assalto|Barrett M82|PO|2D10+1D8+6|250 m|11|Não Confiável
+Submetralhadoras|Bergmann MP18 / MP28|PO|1D10+1|20 m|20/30/32|Automática, Não Confiável
+Submetralhadoras|Thompson|PO|1D10+2|20 m|20/30/50|Automática, Não Confiável
+Submetralhadoras|Heckler & Koch MP5|PO|1D10+1|20 m|15/30|Automática
+Submetralhadoras|Ingram MAC-11|PO|1D10+1|15 m|32|Automática, Oculta, Não Confiável
+Submetralhadoras|Skorpion|PO|1D8+1|15 m|20|Automática, Oculta, Não Confiável
+Submetralhadoras|Uzi|PO|1D10+1|20 m|32|Automática
+Metralhadoras|Gatling Modelo 1882|PO|2D6+4|100 m|200|Automática, Montada, Não Confiável
+Metralhadoras|Browning Auto Rifle M1918|PO|2D6+4|90 m|20|Automática
+Metralhadoras|Browning M1917A1 .30|PO|2D6+4|150 m|250|Automática, Montada, Não Confiável
+Metralhadoras|Bren Gun|PO|2D6+4|110 m|30/100|Automática, Não Confiável
+Metralhadoras|Lewis Gun Mark I|PO|2D6+4|110 m|47/97|Automática, Não Confiável
+Metralhadoras|Vickers .303|PO|2D6+4|110 m|250|Automática, Montada
+Metralhadoras|FN Minimi 5.56mm|PO|2D6+1|110 m|30/200|Automática
+Metralhadoras|Minigun|PO|2D6+4|200 m|4000|Automática, Montada
+Explosivos e Pesadas|Coquetel Molotov|PO|2D6+1|FOR×5 m|uso único|Fogo, Arremessável, Não Confiável
+Explosivos e Pesadas|Pistola Sinalizadora|PO|1D10+1D3+1|10 m|1|Fogo, Lenta 2
+Explosivos e Pesadas|Lança-Chamas|PO|2D6+1|25 m|10+|Fogo, Duas Mãos, Não Confiável
+Explosivos e Pesadas|Banana de Dinamite|PO|4D10+1|FOR×5 m|uso único|Área 3 m, Arremessável
+Explosivos e Pesadas|Granada de Mão|PO|4D10+1|FOR×5 m|uso único|Área 3 m, Arremessável
+Explosivos e Pesadas|Bomba Tubo|—|1D10+1|no local|uso único|Área 3 m, Não Confiável
+Explosivos e Pesadas|Explosivo Plástico C-4 (100 g)|—|6D10+1|no local|uso único|Área 3 m
+Explosivos e Pesadas|Detonador|—|2D10+1|no local|uso único|Área 1 m
+Explosivos e Pesadas|Mina Antipessoal|—|4D10+1|no local|uso único|Área 5 m
+Explosivos e Pesadas|Mina Claymore|—|6D6+1|no local|uso único|Área 20 m (cone)
+Explosivos e Pesadas|Lança-Granadas M79|PO|3D10+1|20 m|1|Área 2 m, Lenta 3
+Explosivos e Pesadas|Lança-Foguetes (LAW)|PO|8D10+1|150 m|1|Área 1 m, Uso Único
+Explosivos e Pesadas|Morteiro 81mm|PO|6D10+1|500 m|separada|Área 6 m, Montada
+Explosivos e Pesadas|Canhão de Artilharia 75mm|PO|10D10+1|500 m|separada|Área 2 m, Lenta 4, Montada`;
+const PER={AB:"Armas Brancas",BR:"Briga",PO:"Pontaria","—":""};
+const WEAPONS=WRAW.split("\n").map(l=>{const p=l.split("|");return {cat:p[0],nome:p[1],pericia:PER[p[2]]??"",dano:p[3],alcance:p[4],mun:p[5],prop:p[6]||""}});
+const W=n=>{const [base,alias]=n.split(">");const w=WEAPONS.find(x=>x.nome===base);if(!w) return {nome:base,pericia:"",dano:"",alcance:"",mun:"",prop:""};const o={nome:w.nome,pericia:w.pericia,dano:w.dano,alcance:w.alcance,mun:w.mun,prop:w.prop};if(alias) o.nome=alias+" ("+w.nome+")";return o};
+
+/* ===================== MARCOS DE MAESTRIA ===================== */
+const MAESTRIA={
+  "Atletismo":["Correr soma +6 m e escalar ou nadar não corta a distância pela metade.","Nunca perde o fôlego por correr: não testa Fortitude ao Correr em rodadas seguidas."],
+  "Briga":["Golpes desarmados podem causar Letal: se quiser, o bônus de FOR + TAM vai direto na Vida.","Ao Aparar com sucesso, escolha entre contra-atacar, desarmar ou derrubar (Queda) o atacante."],
+  "Armas Brancas":["Crítico com Armas Brancas também causa Sangramento.","Aparar que falha também anula Dor com a sobra (como Suportar)."],
+  "Pontaria":["Crítico com Pontaria: a rolagem extra do dado também sai no máximo.","Mirar (1 ação): o próximo tiro rola 2 dados (como especialização)."],
+  "Esquiva":["Esquivar pode ser declarada depois do ataque rolado: deixa de ser aposta.","Esquivar que passa o ataque por 5 ou mais deixa o atacante em Distração."],
+  "Fortitude":["Ignora a primeira penalidade da tabela de Dor em cada cena.","Morrendo dura o dobro de rodadas, e você pode tentar se Estabilizar sozinho (Fortitude DF 7)."],
+  "Vontade":["Imune a Intimidação e Distração de pessoas comuns.","Uma vez por sessão, 1 ação: encerra um Surto ou efeito mental em você ou num aliado que ouça sua voz."],
+  "Furtividade":["TAM alto não aumenta a DF de Furtividade.","Depois de atacar, 1 ação: some de novo (Furtividade contra a Percepção de quem viu)."],
+  "Percepção":["Nunca é pego de surpresa.","Analisar com Percepção também revela a Defesa, a Vida aproximada e uma fraqueza do alvo."],
+  "Investigação":["Analisar vale para os próximos 2 ataques contra o alvo, não só 1.","Uma vez por sessão, pede ao mestre uma pista sobre o mistério atual."],
+  "Intuição":["Sabe quando alguém mente para você (o mestre avisa; a pessoa não sabe que você sabe).","Uma vez por combate, antes da Iniciativa, pergunta ao mestre quem um inimigo vai atacar primeiro."],
+  "Acadêmicos":["Analisar com Acadêmicos contra criatura ou fenômeno estudado revela uma fraqueza.","Uma vez por sessão, “eu li sobre isso”: o mestre conta um fato verdadeiro e útil sobre o problema."],
+  "Medicina":["Tratar ferimento recupera o dobro de Vida.","Primeiros socorros sempre conta como Kit médico, mesmo sem material, e Estabilizar pode ser feito como reação."],
+  "Sobrevivência":["O grupo nunca se perde, e rastrear é sempre DF 5.","Acampamento preparado por você: todos recuperam +1 Vida no descanso da noite."],
+  "Condução":["Em perseguições, testes de Condução rolam 2 dados.","Abalroar com o veículo (1 ação, Condução contra a Defesa): 2d10 Letal no alvo e 1d6 Dor em quem está no veículo."],
+  "Persuasão":["Distrair com Persuasão afeta 2 alvos.","Uma vez por cena, convence um Figurante ou Capanga a parar de lutar (Persuasão contra a Vontade dele)."],
+  "Enganação":["Distrair com Enganação dura 2 rodadas.","Uma vez por cena, Finta (1 ação): o próximo ataque de qualquer aliado contra o alvo não permite reação."],
+  "Intimidação":["Intimidar afeta todos os Figurantes e Capangas que virem você.","Inimigos que você Intimidar testam Moral na hora."],
+  "Feitiçaria":["Técnicas custam −1 EA (mínimo 1).","Recupera 1d4 de EA no início de cada rodada."],
+  "Controle Amaldiçoado":["Sustentar o Reforço não custa EA.","O Golpe reforçado soma o dado de Controle Amaldiçoado em dois golpes por rodada."],
+  "Arcanismo":["Magias custam −1 PM (mínimo 1).","Recupera 1d4 de PM no início de cada rodada."],
+  "Ofícios":["Fabrica ou conserta em metade do tempo; armas que você fez causam +1 de Dor.","Obra-prima: uma vez por missão, uma arma ou armadura sua ganha uma propriedade (Atordoar, Fogo, ou armadura +2 sem contar Espaço extra)."],
+  "Mitos":["Feitiços custam 1 de Sanidade a menos (mínimo 0).","Decifra qualquer tomo em horas, não dias, e sabe um feitiço a mais de cada tomo lido."],
+  "Ocultismo":["Uma vez por cena, identifica uma criatura sobrenatural e sua fraqueza (como Analisar, sem gastar ação).","Uma vez por sessão, ritual de proteção (10 minutos): o sobrenatural testa Vontade DF 9 para entrar no local."],
+  "Hacking":["Hackear um sistema custa 1 ação a menos (mínimo 1).","Controla dois sistemas hackeados ao mesmo tempo."],
+  "Cibertecnologia":["Instala implantes em si mesmo, sem médico, e cada implante custa 1 de Humanidade a menos.","Implantes comuns custam Humanidade como menores (1d3)."],
+  "Improviso":["Montar uma armadilha custa 1 ação a menos (mínimo 1).","Armas improvisadas causam 1D8 Letal."]
+};
+function maestriaDe(lvlOf,skills){const out=[];skills.forEach(k=>{const l=lvlOf(k),M=MAESTRIA[k];if(!M||l<5)return;out.push([k,5,M[0]]);if(l>=6)out.push([k,6,M[1]]);});return out}
+
+/* ===================== FICHAS PRONTAS ===================== */
+function uid(){return Math.random().toString(36).slice(2,10)}
+function blankT(){return {id:uid(),nome:"Nova ameaça",nivel:"profissional",modulo:"generico",attrs:{FOR:2,CON:2,AGI:2,TAM:2,CRE:2,INT:2,POD:2},skills:{},specs:{},armor:0,defExtra:0,vidaOv:null,acoesOv:null,pm:2,sorte:0,habs:[],ataques:[],custo:3,mult:3,imuneDor:false,semMoral:false,san:"",regras:"",tatica:"",fase:""}}
+function mk(o){
+  const t=blankT(); const a=o.a.split(" ").map(Number);
+  ATTRS.forEach(([k],i)=>t.attrs[k]=a[i]);
+  (o.s||"").split(";").filter(Boolean).forEach(x=>{const [k,l,sp]=x.split(":");t.skills[k]=+l;if(sp)t.specs[k]=sp});
+  t.ataques=(o.w||[]).map(w=>typeof w==="string"?W(w):Object.assign({alcance:"Toque",mun:"",prop:""},w));
+  ["nome","nivel","modulo","armor","defExtra","pm","sorte","custo","mult","imuneDor","semMoral","san","regras","tatica","fase"].forEach(k=>{if(o[k]!=null)t[k]=o[k]});
+  t.habs=o.h?o.h.split(" "):[]; t.raca=o.raca||""; t.custoOv=o.custoOv||0; t.builtin=o.key; t.id="b_"+o.key; return t;
+}
+const MALD="Maldição: invisível para quem não tem energia amaldiçoada. Só sofre dano Letal de energia amaldiçoada (Técnicas, Armas Amaldiçoadas, golpes com Reforço); armas comuns causam apenas Dor nela, e essa Dor não a tira do combate.";
+const PRATA="Monstro: só sofre metade do dano Letal de armas que não sejam de prata.";
+const BUILTIN=[
+mk({key:"civil",nome:"Civil",nivel:"figurante",modulo:"generico",a:"1 1 1 1 1 1 1",pm:0,regras:"d6 na profissão (Condução para o taxista, Medicina para a enfermeira). Sai do combate com 4 PD, como um capanga.",tatica:"Em pânico, foge ou se esconde."}),
+mk({key:"bandido",nome:"Bandido de rua",nivel:"capanga",modulo:"generico",a:"2 1 1 2 1 1 1",pm:0,s:"Armas Brancas:3;Intimidação:2;Briga:1;Pontaria:1",w:["Faca Média","Revólver .32 / 7.65mm"],tatica:"Cerca a vítima e ameaça antes de atacar. Quer dinheiro, não briga: falha na Moral com facilidade. Só o líder tem revólver."}),
+mk({key:"policial",nome:"Policial",nivel:"profissional",modulo:"generico",a:"2 2 2 2 2 2 2",armor:2,pm:2,s:"Pontaria:4:Pistolas;Briga:2;Esquiva:2;Percepção:2;Intimidação:2;Condução:2",w:["Glock 17 (9mm)","Cassetete","Taser (dardo)"],h:"saque",regras:"Anos 1920: Revólver .38 e cassetete, sem colete nem taser.",tatica:"Dá voz de prisão. Usa taser e cassetete primeiro; só atira se alguém sacar arma. Pede reforço: 1d4 policiais chegam em 1d6 rodadas."}),
+mk({key:"matador",nome:"Matador profissional",nivel:"elite",modulo:"generico",a:"2 3 3 2 3 3 2",pm:2,sorte:4,s:"Pontaria:4:Pistolas, Rifles;Armas Brancas:3:Facas;Furtividade:3;Esquiva:3;Percepção:3;Enganação:2",w:[".45 Automática","Rifle de Ferrolho .30-06","Faca Média"],h:"frieza certeiro",tatica:"Nunca luta limpo. Atira de longe ou espera o alvo ficar sozinho. Com metade da Vida, foge: não é pago para morrer."}),
+mk({key:"cao",nome:"Cão de guarda",nivel:"capanga",modulo:"generico",a:"2 2 2 1 0 0 1",pm:0,s:"Briga:3;Percepção:3:Faro;Atletismo:3",w:[{nome:"Mordida",pericia:"Briga",dano:"1D4+2",prop:"Crítico: Queda"}],tatica:"Late primeiro, o que alerta todo mundo por perto. Persegue quem corre."}),
+mk({key:"ganger",nome:"Ganger",nivel:"capanga",modulo:"cyberpunk",a:"1 1 2 1 1 1 1",pm:0,s:"Pontaria:3;Armas Brancas:2;Intimidação:2;Percepção:2",w:["Ingram MAC-11","Faca Média"],regras:"Implante: olho ótico barato.",tatica:"Fogo automático em quem estiver mais perto (3 rajadas esvaziam o pente). Foge quando o líder cai."}),
+mk({key:"seguranca",nome:"Segurança corporativo",nivel:"profissional",modulo:"cyberpunk",a:"2 2 2 2 2 2 2",armor:2,pm:2,s:"Pontaria:4:Fuzis;Briga:2;Esquiva:2;Percepção:2;Fortitude:2",w:["Steyr AUG","Taser (contato)"],h:"guarda",regras:"Implante: comunicador interno (o alarme dispara no primeiro tiro). Tropa de choque: armadura pesada, Defesa 9.",tatica:"Protege o executivo ou o netrunner antes de tudo. Trabalha em dupla: um atira para segurar, o outro avança."}),
+mk({key:"netrunner",nome:"Netrunner hostil",nivel:"profissional",modulo:"cyberpunk",a:"1 1 2 1 3 4 3",pm:2,s:"Hacking:4:Invasão de implantes, Sistemas de segurança;Cibertecnologia:2;Percepção:2",w:[".22 Curta Automática"],h:"netrunner",regras:"Sabotar (1 ação, DF 5 a 9): desliga câmera, porta, torreta ou arma inteligente.\nInvadir sistema protegido (3 ações; 2 com Netrunner): assume prédio, elevador ou drones.\nCurto-circuito (1 ação): contra PJ com implante, Hacking resistido pela Vontade. Se vencer: Atordoamento e 1d4 de Dor.",tatica:"Fica longe, atrás de cobertura e dos seguranças. Se alguém chegar perto, desconecta e se rende."}),
+mk({key:"solo",nome:"Solo cromado",nivel:"elite",modulo:"cyberpunk",a:"4 4 3 3 3 2 1",armor:4,sorte:4,pm:0,semMoral:true,s:"Pontaria:4:Fuzis de assalto;Armas Brancas:4:Lâminas implantadas;Esquiva:3;Fortitude:3;Intimidação:3;Percepção:2",w:["FN FAL",{nome:"Lâminas implantadas",pericia:"Armas Brancas",dano:"1D8+1",prop:"Oculta (como Espada Leve)"}],h:"brutamontes peleferro cromado",regras:"Humanidade zero: não sente medo, imune a Intimidar e à Moral.",fase:"Injeta estimulante de combate: +1 ação por rodada e Limite de Dor 6 até o fim da luta (se usado como Chefe).",tatica:"Avança atirando em rajadas, fecha a distância e termina nas lâminas."}),
+mk({key:"bladerunner",nome:"Blade Runner",nivel:"elite",modulo:"cyberpunk",a:"2 3 3 2 2 3 3",armor:2,sorte:4,pm:0,s:"Pontaria:4:Pistolas;Intuição:4:Voight-Kampff;Investigação:3;Percepção:3;Esquiva:3;Intimidação:3",w:[{nome:"Pistola pesada",pericia:"Pontaria",dano:"1D10+2",alcance:"15 m",prop:"6 tiros"}],h:"frieza atirador",regras:"Voight-Kampff (10 minutos de perguntas constrangedoras): Intuição contra a Enganação do suspeito; se vencer, sabe se ele é humano ou replicante. Androide não precisa de teste: dá para ver que é robô. Licença para aposentar: ataques contra replicantes rolam 2 dados e ficam com o maior.",tatica:"Chega fazendo perguntas pessoais demais. Atira primeiro em quem falhou no teste e, num dia ruim, em quem passou."}),
+mk({key:"replicante",nome:"Replicante de combate",nivel:"elite",modulo:"cyberpunk",a:"5 4 4 3 0 3 2",sorte:4,pm:0,s:"Briga:5:Desarmado;Atletismo:4;Fortitude:4;Pontaria:3;Esquiva:3",w:[{nome:"Socos de fábrica",pericia:"Briga",dano:"1D6+2"}],imuneDor:true,regras:"Corpo de fábrica: Atletismo de força bruta e Fortitude rolam 2 dados, e seus socos causam dano Letal. Últimos dias: o prazo de validade está acabando, e ele aguenta mais: Limite de Dor 6.",tatica:"Fugiu de uma mina em Marte e quer mais tempo de vida, não briga. Quem o tratar como gente (Persuasão DF 7) faz ele parar de lutar por uma rodada. Quem o chamar de \"modelo\" vira o próximo alvo."}),
+mk({key:"ciberpsico",nome:"Ciberpsicopata",nivel:"elite",modulo:"cyberpunk",a:"5 4 4 3 0 2 1",defExtra:4,sorte:4,pm:0,semMoral:true,imuneDor:true,s:"Armas Brancas:4:Lâminas retráteis;Pontaria:4;Briga:4;Esquiva:3;Intimidação:3",w:[{nome:"Lâminas retráteis",pericia:"Armas Brancas",dano:"1D8+1"},{nome:"Arma no braço",pericia:"Pontaria",dano:"1D10+2",alcance:"15 m"}],san:"Vê-lo matar: 1d4, DF 5",regras:"Humanidade zerada: ignora a Moral e tem Limite de Dor 6. Uma vez por cena, Reflexos acelerados: um ataque contra ele erra.",tatica:"Ataca qualquer um, inclusive os próprios aliados. A polícia corporativa chega em 1d6 rodadas."}),
+mk({key:"assassino",nome:"O Assassino",nivel:"chefe",modulo:"slasher",a:"5 5 2 4 0 2 5",sorte:6,pm:0,imuneDor:true,semMoral:true,s:"Armas Brancas:5:Facões e machados;Furtividade:4;Percepção:4;Intimidação:4;Fortitude:4;Atletismo:3",w:["Machado de Lenhador","Faca Grande"],h:"sombra gigante atencao",san:"Vê-lo pela primeira vez: 1d6, DF 7 · vê-lo se levantar de novo: 1d8, DF 9",regras:"Imparável: Limite de Dor 6 (só perde Vida por Dor a cada 6 PD).\nSempre volta: com Vida zerada, cai e parece morto. Na cena seguinte o corpo sumiu e ele está de pé com metade da Vida. Só morre pela fraqueza (fogo, a própria arma, o lugar onde nasceu): Investigação ou Ocultismo DF 9 revela.\nPasso lento: no máximo 1 ação de movimento por rodada, mas está onde a cena precisar.\nOuve tudo: barulho alto ou falha crítica de Furtividade faz ele aparecer na rodada seguinte.",fase:"Some da cena e reaparece na próxima, em outro lugar.",tatica:"Corta a luz e o telefone primeiro. Escolhe quem está sozinho. Nunca corre."}),
+mk({key:"cumplice",nome:"Cúmplice da família",nivel:"profissional",modulo:"slasher",a:"3 2 2 3 1 1 2",pm:2,s:"Armas Brancas:4:Facas;Improviso:3;Sobrevivência:3;Briga:2;Furtividade:2;Pontaria:2;Enganação:2",w:["Calibre 12 (2 canos)","Faca Grande"],h:"armadilheiro",regras:"Variante: Motosserra no lugar da escopeta.",tatica:"Conhece o terreno. Finge que vai ajudar as vítimas e as leva para as armadilhas ou para o Assassino."}),
+mk({key:"adolescente",nome:"Adolescente em pânico",nivel:"figurante",modulo:"slasher",a:"1 1 1 1 1 1 1",pm:0,s:"Atletismo:2",regras:"Ao ver algo horrível, Vontade DF 5; se falhar, grita (barulho alto para o Assassino). Se salvo, pode virar aliado."}),
+mk({key:"caoassassino",nome:"Cão do Assassino",nivel:"capanga",modulo:"slasher",a:"2 2 4 2 0 0 1",pm:0,semMoral:true,s:"Briga:3;Percepção:3:Faro;Atletismo:3",w:[{nome:"Mordida",pericia:"Briga",dano:"1D6+1"}],regras:"Late quando sente alguém a até 30 m: conta como barulho alto para o Assassino.",tatica:"Fareja quem se escondeu e segura a vítima até o dono chegar."}),
+mk({key:"xerife",nome:"Xerife desconfiado",nivel:"profissional",modulo:"slasher",a:"2 2 2 2 2 2 2",pm:0,s:"Pontaria:4:Revólveres;Intimidação:3;Percepção:2;Condução:2",w:["Revólver .38 / 9mm"],regras:"Não acredita nos PJs até ver o Assassino. Convencê-lo é uma Negociação importante; perdeu, ele prende alguém do grupo.",tatica:"Aparece tarde e morre cedo, a não ser que o grupo o convença a tempo."}),
+mk({key:"lenda",nome:"A Lenda",nivel:"chefe",modulo:"slasher",a:"4 5 3 3 0 3 6",sorte:6,pm:0,semMoral:true,s:"Armas Brancas:5:Gancho;Furtividade:5;Intimidação:4;Percepção:4",w:[{nome:"Gancho",pericia:"Armas Brancas",dano:"1D8+2",prop:"No crítico, arrasta a vítima para o escuro"}],san:"Vê-la: 1d8, DF 9",regras:"Só aparece depois que alguém faz a coisa proibida. Não morre: com Vida zerada, some até a próxima noite. Só é banida desfazendo o que a chamou (Ocultismo ou Investigação DF 9 descobre como).",tatica:"Ataca nos reflexos e no escuro; nunca quando há luz forte."}),
+mk({key:"cultista",nome:"Cultista",nivel:"capanga",modulo:"cosmico",a:"1 1 1 2 1 1 2",pm:0,semMoral:true,s:"Armas Brancas:3;Furtividade:2;Ocultismo:1",w:["Faca Pequena>Adaga ritual","Revólver .32 / 7.65mm"],regras:"Fanático: ignora a Moral. Só um a cada três tem revólver.",tatica:"Ataca em massa para ganhar tempo para o ritual. Um cultista caído sempre carrega uma pista."}),
+mk({key:"sacerdote",nome:"Sacerdote do culto",nivel:"elite",modulo:"cosmico",a:"1 2 2 2 4 4 5",pm:7,sorte:4,s:"Mitos:4:Rituais, Invocação;Ocultismo:3;Persuasão:3;Intimidação:3;Acadêmicos:3;Pontaria:2",w:["Revólver .38 / 9mm",{nome:"Sussurro do vazio (2 PM)",pericia:"Mitos",dano:"—",alcance:"15 m",prop:"Alvo: Vontade DF 9 ou −1d6 Sanidade e Desorientação"}],h:"iniciado ocultista",regras:"Selo de proteção (1 PM, reação): +2 de Defesa contra um ataque.\nChamar o servo (4 PM, 3 ações): um Afogado sai da água mais próxima em 1d3 rodadas.",fase:"Completa o ritual: a Coisa no Porão desperta, ou o ritual passa ao próximo estágio.",tatica:"Tenta convencer os PJs antes de lutar, oferecendo conhecimento. Mantém cultistas entre ele e os PJs."}),
+mk({key:"afogado",nome:"Afogado",nivel:"criatura",custo:3,mult:3,modulo:"cosmico",a:"3 4 2 3 0 1 1",defExtra:2,pm:0,semMoral:true,s:"Briga:4:Garras;Atletismo:3:Nadar;Percepção:2;Furtividade:2",w:[{nome:"Garras",pericia:"Briga",dano:"1D6+2",prop:"Crítico perto da água: arrasta (1d6 Dor/rodada, Atletismo ou Briga DF 7)"}],san:"Um: 1d4, DF 5 · um bando: 1d6, DF 7",imuneDor:true,regras:"Quase não sente dor: Limite de Dor 6. Na água, +1 ação; fora dela, perde 1 de Vida por cena. Defesa +2: pele escamosa.",tatica:"Emerge em silêncio e ataca quem estiver mais perto da água."}),
+mk({key:"carnical",nome:"Carniçal",nivel:"profissional",modulo:"cosmico",a:"3 3 3 2 0 2 2",pm:0,semMoral:true,s:"Briga:4:Garras;Furtividade:3;Percepção:3:Faro",w:[{nome:"Garras",pericia:"Briga",dano:"1D6+2"},{nome:"Mordida",pericia:"Briga",dano:"1D4+1"}],san:"1d6, DF 7",regras:"No escuro, ataques contra ele rolam o dano como Dor até alguém acender uma luz.",tatica:"Em bando, arrasta os feridos para os túneis."}),
+mk({key:"possuido",nome:"Investigador possuído",nivel:"elite",modulo:"cosmico",a:"2 3 2 2 2 4 5",sorte:4,pm:10,s:"Mitos:4;Enganação:4;Pontaria:3;Acadêmicos:3",w:["Revólver .38 / 9mm",{nome:"Sussurro do vazio (2 PM)",pericia:"Mitos",dano:"—",alcance:"15 m",prop:"Vontade ou 1d6 de Sanidade e Desorientação"}],san:"Quando se revela: 1d6, DF 9",regras:"Parece um aliado; Intuição DF 9 percebe a mentira. Quando cai, a coisa dentro dele sai e todos perdem 1d6 de Sanidade. Conhece Chamar o servo (4 PM).",tatica:"Ajuda o grupo até o momento de entregá-lo."}),
+mk({key:"coisa",nome:"A Coisa no Porão",nivel:"chefe",modulo:"cosmico",a:"6 6 2 6 0 3 6",sorte:6,pm:0,semMoral:true,s:"Briga:5:Tentáculos;Percepção:4;Vontade:6",w:[{nome:"Tentáculo",pericia:"Briga",dano:"1D8+4",alcance:"3 m",prop:"Prende: escapar = 1 ação + Atletismo/Briga DF 9; preso sofre 1d6 Letal no turno dela"}],san:"Vê-la: 1d10, DF 11",regras:"Além da carne: dano Letal de armas comuns vira Dor. Fogo, magia e explosivos causam Letal normal.\nSó se bane: 3 sucessos de Mitos ou Ocultismo contra DF 9, cada tentativa com 3 ações (uma por rodada). Falhas não zeram o progresso; o feitiço Banimento vale um sucesso.",fase:"O porão se abre para outro lugar. Todos testam Sanidade: 1d6, DF 9.",tatica:"Não persegue. Espera que venham e ataca primeiro quem lê o ritual."}),
+mk({key:"bandidoestrada",raca:"nordico",nome:"Bandido de estrada",nivel:"capanga",modulo:"fantasia",a:"2 1 1 2 1 1 1",armor:2,pm:0,s:"Armas Brancas:3;Pontaria:3;Furtividade:2;Sobrevivência:1",w:["Machado/Foice","Arco e Flecha"],tatica:"Emboscada: arqueiros na mata, os outros bloqueiam a estrada. Rendem-se se o líder cair."}),
+mk({key:"draugr",nome:"Draugr",nivel:"capanga",modulo:"fantasia",a:"2 2 1 2 0 1 1",armor:2,pm:0,semMoral:true,s:"Armas Brancas:3;Furtividade:2:Imóvel;Pontaria:1",w:[{nome:"Machado antigo",pericia:"Armas Brancas",dano:"1D6+3"},{nome:"Arco antigo",pericia:"Pontaria",dano:"1D6+1",alcance:"30 m"}],regras:"Morto-vivo: ignora a Moral, e as magias de Restauração o ferem.",tatica:"Fica deitado nos nichos e sarcófagos. Quando alguém passa, Furtividade contra a Percepção do grupo: se vencer, é emboscada."}),
+mk({key:"troll",nome:"Troll gélido",nivel:"elite",modulo:"fantasia",a:"4 4 2 4 0 0 1",sorte:4,pm:0,s:"Briga:4:Garras;Atletismo:3;Fortitude:3;Percepção:2",w:[{nome:"Garras",pericia:"Briga",dano:"1D6+2"}],regras:"Regeneração: no começo do turno, recupera 4 de Vida, a menos que tenha sofrido dano de Fogo desde o último turno.\nFrio e neve não o afetam, e o dano de Gelo cai pela metade. Defesa 7: pelagem grossa.",tatica:"Defende a caverna. Quando queimado, recua para a neve e espera a regeneração."}),
+mk({key:"dremora",nome:"Dremora",nivel:"elite",modulo:"fantasia",a:"3 3 3 2 0 3 3",armor:4,sorte:4,pm:24,semMoral:true,s:"Armas Brancas:4:Espadas;Arcanismo:3:Destruição;Esquiva:3;Intimidação:3;Percepção:2",w:[{nome:"Espada daédrica",pericia:"Armas Brancas",dano:"1D10+1",prop:"Fere o que só magia fere"},{nome:"Dardo de Fogo (3 PM)",pericia:"Arcanismo",dano:"1D6+1",alcance:"30 m",prop:"Fogo"}],h:"mestrearmas reflexos",regras:"Daedra: quando morre, volta a Oblivion; matar um não o destrói.\nO dano de Fogo cai pela metade. Defesa 9: armadura daédrica.",tatica:"Provoca em daédrico, escolhe o PJ que parecer mais forte e luta até cair. Para ele, morrer é só voltar para casa."}),
+mk({key:"vampiro",nome:"Vampiro",nivel:"elite",modulo:"fantasia",a:"3 3 3 2 3 3 4",sorte:4,pm:28,s:"Briga:4:Garras;Furtividade:3;Arcanismo:3:Ilusão;Enganação:3;Esquiva:3;Percepção:3",w:[{nome:"Drenar",pericia:"Briga",dano:"1D8+1",prop:"Recupera Vida igual ao dano Letal causado"},{nome:"Apavorar (4 PM)",pericia:"Arcanismo",dano:"—",alcance:"30 m",prop:"O alvo resiste com Vontade; se falhar, sofre Intimidação"}],h:"sombra frieza",regras:"Sofre +2 de dano de Fogo; Restauração o fere como a um morto-vivo; sob o sol, −1 em todos os testes.",tatica:"Alimenta-se de quem dorme. Em combate, apavora o mais forte e drena o mais fraco. Com metade da Vida, vira névoa e foge."}),
+mk({key:"lobisomem",nome:"Lobisomem",nivel:"elite",modulo:"fantasia",a:"4 4 3 3 0 1 2",sorte:4,pm:0,s:"Briga:4:Garras;Atletismo:4;Percepção:3:Faro;Intimidação:3",w:[{nome:"Garras",pericia:"Briga",dano:"1D8+2"}],regras:"Armas que não sejam de prata nem mágicas causam metade do dano Letal. Prata causa +2 de dano Letal.\nUivo (1 vez por cena, 1 ação): Figurantes e Capangas a até 10 m fogem por 1d4 rodadas.",tatica:"Caça à noite, separa um alvo e o arrasta para o mato. Quem ele morder e sobreviver pode pegar a licantropia."}),
+mk({key:"dragao",nome:"Dragão",nivel:"chefe",modulo:"fantasia",a:"6 6 3 7 0 4 6",defExtra:4,sorte:6,pm:0,custoOv:16,s:"Briga:5:Mordida;Intimidação:5;Percepção:4;Atletismo:4:Voo;Fortitude:4;Vontade:6",w:[{nome:"Mordida",pericia:"Briga",dano:"1D8+2",alcance:"3 m",prop:"Alcance"}],h:"gigante atencao casca",san:"Vê-lo de perto pela primeira vez: 1d4, DF 7",regras:"Gritos (1 ação, recarga de 2 rodadas): Sopro de Fogo ou de Gelo, cone de 10 m, 3d6 Letal +1 Dor (Esquiva DF 9 corta pela metade); ou Força Implacável, cone de 10 m, Fortitude DF 9 ou é empurrado 10 m, sofre Queda e 2d6 de Dor, e larga o que segura.\nVoo: em voo, só é atacado à distância, por magia ou por Gritos, e só ataca com Gritos. Pousar ou levantar voo custa 1 ação. Rasgo de Dragão o obriga a pousar.\nAlma de dragão: quando morre, um PJ com Sangue de Dragão a até 30 m absorve sua alma. Defesa 9: escamas.",fase:"Levanta voo e passa a atacar só com Gritos, até ser derrubado.",tatica:"Começa no ar, soprando no grupo. Pousa sobre quem estiver isolado e morde."}),
+mk({key:"familiar",nome:"Familiar (invocado)",nivel:"capanga",modulo:"fantasia",a:"2 2 2 1 0 0 1",pm:0,semMoral:true,s:"Briga:3;Percepção:3",w:[{nome:"Mordida",pericia:"Briga",dano:"1D4+2"}],regras:"Lobo espectral invocado pela magia Invocar Familiar. Fere o que só magia fere. Some quando a magia acaba."}),
+mk({key:"mortoreanimado",nome:"Morto reanimado",nivel:"capanga",modulo:"fantasia",a:"2 2 1 1 0 0 1",pm:0,semMoral:true,s:"Briga:3;Armas Brancas:3",w:[{nome:"Golpe",pericia:"Briga",dano:"1D4+2",prop:"ou a arma que ele segurava"}],regras:"Levantado pela magia Reanimar Cadáver. Usa a armadura que o morto vestia. Ignora a Moral e vira cinzas quando a magia acaba. Com a Habilidade Necromante, use a ficha de Profissional (Ações 4, Vida 32, Briga e Armas Brancas d10)."}),
+mk({key:"atronach",nome:"Atronach de Chamas",nivel:"profissional",modulo:"fantasia",a:"1 2 2 2 0 1 2",pm:0,semMoral:true,s:"Arcanismo:4;Briga:2",w:[{nome:"Dardo de Fogo (sem PM)",pericia:"Arcanismo",dano:"1D6+1",alcance:"30 m",prop:"Fogo"},{nome:"Toque em chamas",pericia:"Briga",dano:"1D4+1",prop:"Fogo"}],regras:"Daedra invocado pela magia Invocar Atronach de Chamas. Imune a Fogo; sofre +2 de dano de Gelo."}),
+mk({key:"drowner",nome:"Drowner",nivel:"capanga",modulo:"witcher",a:"2 2 2 2 0 0 1",pm:0,semMoral:true,s:"Briga:3;Atletismo:2:Nadar;Furtividade:2",w:[{nome:"Garras",pericia:"Briga",dano:"1D6+2"}],regras:"Necrófago. "+PRATA+"\nIgni e Dancing Star rolam o dano duas vezes contra ele.",tatica:"Sai da água em bando e arrasta quem estiver na margem."}),
+mk({key:"nekker",nome:"Nekker",nivel:"capanga",modulo:"witcher",a:"1 1 3 1 0 1 1",pm:0,s:"Briga:3;Furtividade:3;Atletismo:2",w:[{nome:"Garras",pericia:"Briga",dano:"1D4+2"}],regras:"Ogroide. "+PRATA+"\nCava túneis; destruir a toca com uma bomba faz o bando fugir.",tatica:"Brota do chão em volta do grupo, em grupos de seis ou mais."}),
+mk({key:"ghoul",nome:"Ghoul",nivel:"profissional",modulo:"witcher",a:"3 3 2 2 0 0 1",pm:0,semMoral:true,s:"Briga:4;Percepção:3:Faro;Atletismo:2",w:[{nome:"Garras",pericia:"Briga",dano:"1D6+2"}],regras:"Necrófago. "+PRATA+"\nBanquete: 1 ação comendo um cadáver recupera 1d6 de Vida.\nFúria: com metade da Vida, grita; quem estiver a até 6 m testa Vontade DF 7 ou sofre Intimidação.",tatica:"Aparece em campos de batalha e cemitérios. Ataca quem está caído."}),
+mk({key:"noonwraith",nome:"Noonwraith",nivel:"elite",modulo:"witcher",a:"2 3 3 2 0 2 4",sorte:4,pm:0,semMoral:true,s:"Briga:4:Garras;Esquiva:3;Furtividade:3;Intimidação:3",w:[{nome:"Garras",pericia:"Briga",dano:"1D8+1"}],san:"1d4, DF 7",regras:"Espectro. Incorpórea: armas comuns não a ferem; prata, Sinais e magia causam metade, até ela entrar num Yrden ou numa Moon Dust, quando fica corpórea e sofre dano normal.\nMultiplicar (1 vez por cena): duas cópias ilusórias surgem ao lado; cada uma some ao ser acertada.",tatica:"Só aparece ao meio-dia, no campo onde morreu. Destruir o objeto que a prende reduz a Vida dela pela metade."}),
+mk({key:"griffin",nome:"Griffin",nivel:"chefe",modulo:"witcher",a:"5 4 4 5 0 2 2",sorte:6,pm:0,s:"Briga:5:Garras;Atletismo:4:Voo;Percepção:4;Intimidação:3",w:[{nome:"Garras",pericia:"Briga",dano:"1D8+2",prop:"Mergulho (depois de voar 10 m): o alvo sofre Queda"}],regras:"Híbrido. "+PRATA+"\nVoo: em voo, só é atacado à distância, por Sinais ou bombas. Aard de Intensidade 3 ou uma Grapeshot o derrubam.",fase:"Foge para o ninho; lá, luta até a morte.",tatica:"Pega o cavalo primeiro, depois quem estiver mais longe do grupo."}),
+mk({key:"leshen",nome:"Leshen",nivel:"chefe",modulo:"witcher",a:"5 6 2 6 0 4 6",defExtra:4,sorte:6,pm:0,custoOv:16,s:"Briga:5:Galhos;Magia:4;Percepção:4;Furtividade:4;Vontade:4",w:[{nome:"Galhos",pericia:"Briga",dano:"1D10+2",alcance:"3 m",prop:"Alcance"}],san:"Vê-lo: 1d6, DF 9",regras:"Relicto. "+PRATA+"\nRaízes (2 ações): todos num raio de 6 m testam Atletismo DF 9 ou ficam presos.\nChamar a floresta (2 ações, 1 vez por rodada): 1d4 lobos saem da mata.\nCorvos (1 ação): some em revoada e reaparece a até 30 m.\nMarcado: enquanto a pessoa marcada na aldeia viver, renasce em um dia. Fogo, Igni e Dancing Star rolam o dano duas vezes contra ele. Defesa 9: casca.",fase:"A floresta se fecha: terreno difícil em toda a cena, e ele só é achado com Percepção DF 9.",tatica:"Luta só na floresta dele. Separa o grupo com os lobos e pega quem ficar sozinho."}),
+mk({key:"jjk4",nome:"Maldição de 4º Grau",nivel:"capanga",modulo:"jjk",a:"1 1 2 1 0 0 1",pm:0,semMoral:true,s:"Briga:3;Percepção:2;Furtividade:2",w:[{nome:"Garras",pericia:"Briga",dano:"1D6+1"}],san:"Uma: sem teste · um enxame: 1d4, DF 5",regras:MALD,tatica:"Aparece em bando onde há medo acumulado (banheiros de escola, hospitais, túneis). Ataca quem está sozinho e some quando o grupo reage."}),
+mk({key:"jjk3",nome:"Maldição de 3º Grau",nivel:"profissional",modulo:"jjk",a:"3 2 2 3 0 1 2",pm:2,semMoral:true,s:"Briga:4;Atletismo:2;Percepção:2;Furtividade:2",w:[{nome:"Mordida",pericia:"Briga",dano:"1D6+2"},{nome:"Língua",pericia:"Briga",dano:"1D4+2",alcance:"3 m",prop:"Alcance; crítico: puxa o alvo e causa Queda"}],san:"1d4, DF 5",regras:MALD,tatica:"Puxa um alvo com a língua para longe do grupo e o morde."}),
+mk({key:"jjk2",nome:"Maldição de 2º Grau",nivel:"elite",modulo:"jjk",a:"3 3 3 3 0 2 3",pm:6,sorte:4,semMoral:true,s:"Briga:4:Garras;Feitiçaria:3;Esquiva:3;Percepção:3",w:[{nome:"Garras",pericia:"Briga",dano:"1D8+2"},{nome:"Técnica inata: Jato Corrosivo (2 EA)",pericia:"Feitiçaria",dano:"1D10+1",alcance:"15 m",prop:"Área 3 m"}],h:"casca",san:"1d6, DF 7",regras:MALD+"\nTem uma técnica inata e gasta EA como um feiticeiro.",tatica:"Abre com o Jato Corrosivo no grupo e luta corpo a corpo com quem se aproximar. Com metade da Vida, foge para se esconder e se alimentar."}),
+mk({key:"jjk1",nome:"Maldição de 1º Grau",nivel:"criatura",custo:9,mult:4,modulo:"jjk",a:"4 4 3 4 0 3 4",defExtra:2,pm:10,sorte:4,semMoral:true,s:"Briga:4:Garras;Feitiçaria:4;Fortitude:3;Esquiva:3;Percepção:3;Intimidação:3",w:[{nome:"Garras",pericia:"Briga",dano:"1D10+2"},{nome:"Técnica inata: Explosão de Energia (4 EA)",pericia:"Feitiçaria",dano:"2D6+1",alcance:"30 m",prop:"Área 3 m"}],h:"brutamontes casca",san:"1d6, DF 9",regras:MALD+"\nRegeneração: no início do turno, pode gastar 2 EA para recuperar 2 de Vida.\nDefesa +2: corpo de energia densa.",tatica:"Inteligente: testa os PJs, separa o mais fraco e usa o cenário. Recua para regenerar quando ferida."}),
+mk({key:"jjkesp",custoOv:18,nome:"Maldição de Grau Especial",nivel:"chefe",modulo:"jjk",a:"5 5 3 5 0 4 6",sorte:6,pm:20,semMoral:true,s:"Feitiçaria:5:Técnica inata;Briga:5;Percepção:4;Vontade:4;Intimidação:4;Esquiva:3",w:[{nome:"Golpe",pericia:"Briga",dano:"1D10+3"},{nome:"Técnica inata (4 EA)",pericia:"Feitiçaria",dano:"2D10+1",alcance:"50 m",prop:"Área 3 m"},{nome:"Expansão de Domínio (10 EA, 2 ações)",pericia:"",dano:"2D10+1",alcance:"10 m",prop:"Acerto garantido em todos dentro, 1x por rodada durante 3 rodadas; só podem Suportar"}],h:"atencao",san:"Vê-la: 1d8, DF 9 · dentro do Domínio: 1d6, DF 9",regras:MALD+"\nRegeneração: 1x por rodada, gasta 2 EA para recuperar 3 de Vida.\nExpansão de Domínio: barreira de 10 m por 3 rodadas; a técnica embutida sai 1x por rodada sem custo e sem teste. Domínio Simples anula o acerto garantido. Choque de Domínios: Feitiçaria resistida.\nQuando o Domínio acaba: técnica esgotada por 1d3 rodadas.",fase:"Expande o Domínio, se ainda não expandiu. Se já expandiu, a pele racha e revela a forma verdadeira: +1 ação por rodada.",tatica:"Fala, provoca e trata os PJs como brinquedos. Começa sem pressa e expande o Domínio quando se sente ameaçada."}),
+mk({key:"usuario",nome:"Usuário de Maldição",nivel:"elite",modulo:"jjk",a:"2 3 3 2 3 3 4",pm:12,sorte:4,s:"Feitiçaria:4;Controle Amaldiçoado:3;Armas Brancas:3;Briga:3;Esquiva:3;Enganação:3;Percepção:3",w:[{nome:"Técnica Amaldiçoada (3 EA)",pericia:"Feitiçaria",dano:"1D10+1",alcance:"15 m",prop:""},{nome:"Katana Amaldiçoada",pericia:"Armas Brancas",dano:"1D8+1",prop:"Ferramenta Amaldiçoada"},{nome:"Golpe com Reforço (1 EA)",pericia:"Briga",dano:"1D4+2",prop:"Fere maldições"}],h:"frieza reflexos",regras:"Feiticeiro renegado.\nDomínio Simples (2 EA, 1 ação): anula o acerto garantido contra ele até o próximo turno.\nInvocar maldições (3 EA, 2 ações): 1d3 Maldições de 4º Grau surgem ao lado dele.",tatica:"Prefere enganar e negociar. Usa as maldições como escudo e foge quando o plano dá errado."}),
+mk({key:"shikigami",nome:"Shikigami invocado",nivel:"capanga",modulo:"jjk",a:"2 2 3 1 0 1 1",pm:0,semMoral:true,s:"Briga:3;Atletismo:3;Percepção:3:Faro",w:[{nome:"Mordida",pericia:"Briga",dano:"1D6+1",prop:"Fere maldições"}],regras:"Feito de energia amaldiçoada: some ao zerar a Vida ou quando o invocador cai.",tatica:"Persegue o alvo que o invocador apontar. Não recua."}),
+mk({key:"corpo",nome:"Corpo Amaldiçoado",nivel:"profissional",modulo:"jjk",a:"3 3 2 3 0 1 2",pm:0,semMoral:true,imuneDor:true,s:"Briga:4;Fortitude:3;Percepção:2",w:[{nome:"Socos",pericia:"Briga",dano:"1D6+3"}],regras:"Boneco animado por um núcleo de energia amaldiçoada. Limite de Dor 6. Ao zerar a Vida, desaba; Feitiçaria DF 7 encontra o núcleo e impede que se levante de novo.",tatica:"Guarda um lugar ou segue ordens simples de quem o criou."})
+];
+
+/* ===================== ESTADO ===================== */
+function pmLab(m){return m==="jjk"?"EA":m==="witcher"?"Vigor":(m==="slasher"||m==="cyberpunk"||(MODS[m]&&MODS[m].user&&!MODS[m].magia))?"Det.":"PM"}
+const KEY="sistemaModular.ameacas.v1";
+const BVER=11; /* sobe quando as fichas prontas mudam: as cópias salvas são atualizadas */
+let store={threats:[],encs:[],curT:null,curE:null,combat:null};
+let ui={tab:"ameacas",tview:"ficha",fMod:"",fTier:"",roll:null,history:[],rollerOpen:false};
+function load(){
+  try{const r=localStorage.getItem(KEY);if(r){const s=JSON.parse(r);if(s&&Array.isArray(s.threats))store=Object.assign(store,s)}}catch(e){}
+  if(!store.threats.length) store.threats=BUILTIN.map(clone);
+  {const GONE=["b_drone","b_zumbisangue","b_existido","b_anarquico","b_succ","b_aracnasita","b_cultistaop","b_anfitriao"]; store.threats=store.threats.filter(t=>!GONE.includes(t.id)); (store.encs||[]).forEach(e=>{e.itens=(e.itens||[]).filter(i=>!GONE.includes(i.tid)); if(e.modulo&&!MODS[e.modulo]) e.modulo="";}); store.threats.forEach(t=>{if(!MODS[t.modulo]) t.modulo="generico"}); if(store.mod&&!MODS[store.mod]) store.mod="";}
+  if((store.bver||0)<BVER){BUILTIN.forEach(b=>{const i=store.threats.findIndex(x=>x.id===b.id);if(i>=0)store.threats[i]=clone(b);else store.threats.push(clone(b))});store.bver=BVER}
+  if(!store.encs.length){store.encs=[{id:uid(),nome:"Emboscada na estrada",pjs:4,nomes:"",itens:[{tid:"b_bandidoestrada",qtd:4},{tid:"b_troll",qtd:1}],notas:""}]}
+  if(!store.jjkSeed){BUILTIN.filter(b=>b.modulo==="jjk").forEach(b=>{if(!store.threats.some(x=>x.id===b.id))store.threats.push(clone(b))});store.encs.push({id:uid(),nome:"Escola abandonada",modulo:"jjk",pjs:4,nomes:"",itens:[{tid:"b_jjk4",qtd:3},{tid:"b_jjk2",qtd:1}],notas:"A escola ergueu uma Cortina. Medo acumulado nos banheiros e no ginásio; a Maldição de 2º Grau dorme no vestiário."});store.jjkSeed=true;save();}
+  if(!T()) store.curT=store.threats[0].id;
+  if(!E()) store.curE=store.encs[0].id;
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}}
+const clone=o=>JSON.parse(JSON.stringify(o));
+const T=id=>store.threats.find(t=>t.id===(id||store.curT));
+const E=()=>store.encs.find(e=>e.id===store.curE);
+
+/* ===================== REGRAS ===================== */
+function skillList(t){const m=MODS[t.modulo].skills.filter(s=>!GENERAL.includes(s));const extra=Object.keys(t.skills).filter(s=>!GENERAL.includes(s)&&!m.includes(s));return {gerais:GENERAL,mod:m.concat(extra)}}
+function bonusDice(t){const s=(t.attrs.FOR||0)+(t.attrs.TAM||0);let main=s>=9?12:s>=8?10:s>=7?8:s>=6?6:s>=4?4:0;if((t.attrs.FOR||0)>=4)main=main?Math.min(12,main+2):4;const extra=s>10?Math.ceil((s-10)/2):0;if(t.habs.includes("brutamontes"))main=main?Math.min(12,main+2):4;const d=[];if(main)d.push(main);for(let i=0;i<extra;i++)d.push(4);return d}
+const isEliteT=t=>t.nivel==="elite"||t.nivel==="chefe"||(t.nivel==="criatura"&&(+t.mult||3)>=4);
+const COMBATE_MODS=["cyberpunk","fantasia","jjk","witcher"]; const vidaBaseT=t=>{const m=t.modulo&&t.modulo!=="generico"?t.modulo:store.mod; return COMBATE_MODS.includes(m)?((t.nivel==="capanga"||(t.nivel==="criatura"&&(+t.mult||3)<=2))?10:20):0}; const isChefeT=t=>t.nivel==="chefe"||(t.nivel==="criatura"&&(+t.mult||3)>=5);
+/* módulos próprios (aba Módulos) */
+const UMKEY="fullhouse.modulos.v1";
+function umSync(){let L=[]; try{const r=localStorage.getItem(UMKEY); L=r?JSON.parse(r):[]; if(!Array.isArray(L)) L=[];}catch(e){}
+  L.forEach(u=>{if(!u||typeof u.id!=="string"||!/^u_[a-z0-9]+$/.test(u.id)||!String(u.nome||"").trim()) return;
+    MODS[u.id]={nome:String(u.nome).trim().slice(0,40),skills:(Array.isArray(u.skills)?u.skills:[]).slice(0,2).map((x,i)=>String(x&&x[0]||"").trim().slice(0,40)||("Perícia "+(i+1))),user:true,magia:!!u.magia};
+    const i=COMBATE_MODS.indexOf(u.id); if(u.combate&&i<0) COMBATE_MODS.push(u.id); if(!u.combate&&i>=0) COMBATE_MODS.splice(i,1);});}
+umSync();
+window.addEventListener("storage",e=>{if(e.key!==UMKEY) return; umSync(); try{render()}catch(err){}});
+function heavyT(t){return (t.ataques||[]).some(a=>{const pr=a.prop||"";if(/Automática/i.test(pr))return true;if(!/Área/i.test(pr))return false;const n=((a.dano||"").match(/(\d*)D\d+/gi)||[]).reduce((s,x)=>s+(parseInt(x)||1),0);return n>=2})}
+function ptsT(t){if(+t.custoOv)return +t.custoOv;const tier=TIERS[t.nivel];return tier.pts==null?(+t.custo||0):tier.pts}
+function der(t){
+  const a=t.attrs,tier=TIERS[t.nivel];
+  let acoes=t.acoesOv||(tier.fix||2+(a.AGI||0)); if(t.nivel==="chefe") acoes=Math.max(4,acoes);
+  const mult=tier.mult||(+t.mult||3);
+  const vb=vidaBaseT(t); const vida=t.vidaOv||Math.max(1,((a.CON||0)+(a.TAM||0))*mult+vb);
+  return {acoes,vida,mult,vb,vtxt:"(CON+TAM)×"+mult,defesa:isEliteT(t)?Math.max(7,5+(+t.armor||0)+(+t.defExtra||0)):5+(+t.armor||0)+(+t.defExtra||0),bonus:bonusDice(t),pts:ptsT(t),ptsBase:tier.pts==null?(+t.custo||0):tier.pts,heavy:heavyT(t),san:a.POD*10};
+}
+const isCaC=atk=>atk.pericia==="Briga"||atk.pericia==="Armas Brancas";
+const DSTEP=[12,10,8,6,4,3,2];
+function stepDice(dice,steps){if(!steps)return dice;const out=[];dice.forEach(([n,f])=>{let i=DSTEP.indexOf(f);if(i<0)i=DSTEP.findIndex(x=>x<=f);if(i<0)i=DSTEP.length-1;i+=steps;if(i<DSTEP.length)out.push([n,DSTEP[i]])});return out}
+function parseDano(s){
+  s=(s||"").trim(); if(!s||s==="—") return [];
+  const dorOnly=/\s+dor$/i.test(s); s=s.replace(/\s+dor$/i,"");
+  return s.split("/").map(b=>{const band={dice:[],dor:0,dorDice:[]};b.replace(/\s/g,"").toUpperCase().split("+").forEach(tk=>{const m=tk.match(/^(\d*)D(\d+)$/);if(m)(dorOnly?band.dorDice:band.dice).push([+(m[1]||1),+m[2]]);else if(/^\d+$/.test(tk))band.dor+=+tk});return band});
+}
+const dtxt=arr=>arr.map(([n,m])=>(n>1?n:"")+"d"+m).join("+");
+function fmtBand(b,bonus){
+  const bon=bonus&&bonus.length?" (+"+bonus.map(m=>"d"+m).join(" +")+")":"";
+  if(!b.dice.length){return (b.dorDice.length?dtxt(b.dorDice)+bon+" Dor":"")+(b.dor?(b.dorDice.length?" +":"")+b.dor+" Dor":"")}
+  return dtxt(b.dice)+bon+" Letal"+(b.dor?" +"+b.dor+" Dor":"")+(b.dorDice.length?" +"+dtxt(b.dorDice)+" Dor":"");
+}
+function fmtAtk(t,atk){const bands=parseDano(atk.dano);const bon=isCaC(atk)?bonusDice(t):[];if(!bands.length) return "sem dano";return bands.map(b=>fmtBand(b,bon)).join(" / ")}
+function rollChain(n,explode){const c=[];let r;do{r=1+Math.floor(Math.random()*n);c.push(r)}while(explode&&r===n&&c.length<30);return c}
+const sum=a=>a.reduce((x,y)=>x+y,0);
+const fmtCh=(n,ch)=>"d"+n+":"+ch.join("+")+(ch.length>1?"💥":"");
+function rollDmg(band,bonus,crit){
+  let letal=0,dor=band.dor;const parts=[];
+  band.dice.forEach(([n,m])=>{for(let i=0;i<n;i++){const ch=rollChain(m,false);letal+=sum(ch);parts.push(fmtCh(m,ch))}});
+  band.dorDice.forEach(([n,m])=>{for(let i=0;i<n;i++){const ch=rollChain(m,false);dor+=sum(ch);parts.push(fmtCh(m,ch)+" Dor")}});
+  if(crit){const src=band.dice.length?band.dice:band.dorDice;const mx=src.reduce((a,[n,m])=>a+n*m,0);if(mx){if(band.dice.length)letal+=mx;else dor+=mx;parts.unshift("crítico: máximo "+mx)}}
+  bonus.forEach(m=>{const ch=rollChain(m,false);if(band.dice.length)letal+=sum(ch);else dor+=sum(ch);parts.push("bônus "+fmtCh(m,ch))});
+  if(band.dor) parts.push("+"+band.dor+" Dor");
+  return {letal,dor,txt:parts.join(" · ")};
+}
+function sfOn(t,k){if(!t.habs.includes("sanguefrio")) return false; const best=Object.entries(t.skills||{}).sort((x,y)=>y[1]-x[1])[0]; return !!best&&best[0]===k}
+function testRoll(lvl,spec,sanguefrio,extra){
+  const n=DICE[lvl],ex=lvl>0;let ch=rollChain(n,ex),s=sum(ch),nat1=s===1,txt=fmtCh(n,ch);
+  if(lvl===6){const chs=[ch];while(chs.length<(spec?3:2))chs.push(rollChain(n,ex));const ss=chs.map(sum);s=Math.max(...ss);nat1=false;txt=`Lendário ${chs.length}d12 (o maior): ${chs.map(x=>"["+x.join("+")+"]").join(" ")} → ${s}`;}
+  else if(spec){const c2=rollChain(n,ex),s2=sum(c2),e1=ch.length>1,e2=c2.length>1;let pick;if((s===1&&!e2)||(s2===1&&!e1)){pick=1;nat1=true}else{pick=Math.max(s,s2);nat1=false}txt=`2d${n}: [${ch.join("+")}] [${c2.join("+")}] → ${pick}`;s=pick}
+  extra=Math.min(extra||0,lvl===6?0:2-(spec?1:0));
+  if(extra>0){const cs=[];for(let i=0;i<extra;i++)cs.push(rollChain(n,ex));const best=Math.max(s,...cs.map(sum));if(best>s){s=best;nat1=false}txt+=` · Bando +${extra}: ${cs.map(x=>"["+x.join("+")+"]").join(" ")} → ${s}`}
+  if(sanguefrio) nat1=false;
+  return {val:s,nat1,txt};
+}
+
+/* ===================== RENDER: util ===================== */
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $=s=>document.querySelector(s);
+function dots(kind,key,val,max,min0){let h='<div class="dots">';for(let i=1;i<=max;i++){const star=kind==="skill"&&i===6;h+=`<button class="dot${i<=val?" on":""}${star?" star":""}" data-dot="${kind}" data-key="${esc(key)}" data-i="${i}" title="${kind==="skill"?LVL[i]+" (d"+DICE[i]+")":"Nível "+i}"></button>`}return h+'</div>'}
+function stat(l,v,sub){return `<div class="stat"><label>${l}</label><div class="v">${v}</div>${sub?`<div class="note">${sub}</div>`:""}</div>`}
+const tierName=t=>TIERS[t.nivel].nome;
+const attrTxt=v=>v?v:"—";
+
+/* ===================== AMEAÇAS ===================== */
+function renderThreats(){
+  const t=T();
+  const list=store.threats.filter(x=>inMod(x.modulo)&&(store.mod||!ui.fMod||x.modulo===ui.fMod)&&(!ui.fTier||x.nivel===ui.fTier));
+  let h=`<div class="layout"><div class="panel"><h2>Bestiário</h2>
+    <div class="grid2" style="margin-bottom:8px">${store.mod?`<span class="chip" style="align-self:center">${esc(MODS[store.mod].nome)} + Genéricos</span>`:`<select data-filter="fMod"><option value="">Todos os módulos</option>${Object.entries(MODS).map(([k,m])=>`<option value="${k}" ${ui.fMod===k?"selected":""}>${m.nome}</option>`).join("")}</select>`}
+    <select data-filter="fTier"><option value="">Todos os níveis</option>${Object.entries(TIERS).map(([k,m])=>`<option value="${k}" ${ui.fTier===k?"selected":""}>${m.nome}</option>`).join("")}</select></div>
+    <div class="bar" style="margin-bottom:8px"><button class="btn small primary" data-act="newT">+ Nova ameaça</button><button class="btn small" data-act="restore">Restaurar prontas</button></div>
+    <div class="list">${list.map(x=>`<button class="li${x.id===store.curT?" on":""}" data-pickt="${x.id}"><span>${esc(x.nome)}<br><small>${tierName(x)} · ${MODS[x.modulo].nome}</small></span><small>${der(x).pts} pt</small></button>`).join("")||'<p class="note">Nada com esse filtro.</p>'}</div></div>
+    <div>`;
+  if(!t){h+='<div class="panel note">Escolha ou crie uma ameaça.</div></div></div>';return h}
+  h+=`<div class="sub"><button class="btn small ${ui.tview==="ficha"?"on primary":""}" data-tview="ficha">Ficha</button><button class="btn small ${ui.tview==="editar"?"on primary":""}" data-tview="editar">Editar</button>
+    <span style="flex:1"></span><button class="btn small" data-act="addToEnc">+ Adicionar ao encontro</button><button class="btn small" data-act="dupT">Duplicar</button><button class="btn small ghost" data-act="delT">Excluir</button></div>`;
+  h+=ui.tview==="ficha"?statBlock(t):editor(t);
+  return h+'</div></div>';
+}
+function statBlock(t,unit){
+  const d=der(t);
+  const sk=Object.entries(t.skills).filter(([,l])=>l>0).sort((a,b)=>b[1]-a[1]);
+  let h=`<div class="panel sb"><span class="badge">${tierName(t)}</span> <span class="badge alt">${MODS[t.modulo].nome}</span>
+  <h2>${esc(t.nome)}</h2>
+  <p><b>Atributos:</b> ${ATTRS.map(([k])=>`${k} ${attrTxt(t.attrs[k])}`).join(" · ")}</p>
+  <div class="stats">${stat("Ações",d.acoes,TIERS[t.nivel].fix?"fixas":"2 + AGI")}${stat("Vida",d.vida,d.vtxt+(d.vb&&!t.vidaOv?" + "+d.vb+" (combate)":"")+(isChefeT(t)?" · +10 por PJ além do 1º":""))}${stat("Defesa",d.defesa,(t.armor?"armadura +"+t.armor:"")+(t.defExtra?" outro +"+t.defExtra:""))}${stat("Bônus CaC",d.bonus.length?"+"+d.bonus.map(m=>"d"+m).join(" +"):"—","FOR+TAM "+((t.attrs.FOR||0)+(t.attrs.TAM||0)))}${t.pm?stat(pmLab(t.modulo),t.pm):""}${t.sorte?stat("Sorte",t.sorte):""}${stat("Custo",d.pts+" pt","no encontro")}</div>
+  <p><b>Perícias:</b> ${sk.length?sk.map(([k,l])=>`<button class="rollable" data-troll="skill" data-key="${esc(k)}" data-tid="${t.id}">${esc(k)} ${dieName(l)}${t.specs[k]?" ("+esc(t.specs[k])+")":""}</button>`).join(" · "):"—"} <span class="muted">· resto d4 sem explosão</span></p>${(()=>{const mk=maestriaDe(k=>t.skills[k]||0,Object.keys(MAESTRIA));return mk.length?`<p class="note"><b>Maestria:</b> ${mk.map(x=>esc(x[0]+" "+x[1]+": "+x[2])).join(" · ")}</p>`:""})()}
+  <p><b>Ataques:</b></p>${t.ataques.length?t.ataques.map((a,i)=>`<div class="atk"><div><button class="rollable" data-tatk="${i}" data-tid="${t.id}">${esc(a.nome)}</button> <span class="muted">${esc(a.pericia||"sem teste")}${a.pericia?" d"+DICE[t.skills[a.pericia]||0]:""}</span><br><span>${esc(fmtAtk(t,a))}</span><span class="muted">${a.alcance?" · "+esc(a.alcance):""}${a.mun?" · "+esc(a.mun)+" tiros":""}${a.prop?" · "+esc(a.prop):""}</span></div><button class="btn small" data-tatk="${i}" data-tid="${t.id}">Rolar</button></div>`).join(""):'<p class="note">Nenhum.</p>'}
+  ${t.modulo==="fantasia"&&RACA_T(t.raca)?`<p><b>Raça:</b> ${esc(RACA_T(t.raca)[1])} · ${esc(RACA_T(t.raca)[2])} <span class="muted">Poder (1x por cena): ${esc(RACA_T(t.raca)[3])}</span></p>`:""}
+  ${t.habs.length?`<p><b>Habilidades:</b> ${t.habs.map(id=>HAB(id)?`<span title="${esc(HAB(id).ef)}" style="text-decoration:underline dotted">${esc(HAB(id).nome)}</span>`:"").join(" · ")}</p>`:""}
+  ${t.nivel==="figurante"?'<p class="note">Figurante: sai do combate ao completar 4 PD, sem rolar a tabela de Dor.</p>':""}
+  ${t.nivel==="capanga"?'<p class="note">Regra de Capanga: 2 ações fixas, não guarda ações nem reage, sai do combate ao completar 4 PD. Bando: se outro do grupo já atacou o mesmo alvo nesta rodada, rola 2 dados; se dois ou mais, 3 dados (fica com o maior).</p>':""}
+  ${t.nivel==="chefe"?'<p class="note">Regras de Chefe: 2 cartas de Iniciativa, ignora a 1ª penalidade de Dor por rodada, Fase na metade da Vida.</p>':""}
+  ${t.imuneDor?'<p class="note">Limite de Dor 6: perde 1 de Vida (e rola a tabela) só a cada 6 PD.</p>':""}${t.semMoral?'<p class="note">Ignora a Moral.</p>':""}
+  ${t.san?`<p><b>Sanidade:</b> ${esc(t.san)}</p>`:""}
+  ${t.regras?`<p><b>Regras especiais:</b></p><p class="pre">${esc(t.regras)}</p>`:""}
+  ${t.fase?`<p><b>Fase:</b> ${esc(t.fase)}</p>`:""}
+  ${t.tatica?`<p><b>Tática:</b> ${esc(t.tatica)}</p>`:""}
+  </div>`;
+  return h;
+}
+function editor(t){
+  const d=der(t), maxA=t.nivel==="criatura"?8:6, sl=skillList(t), tp=TIERS[t.nivel].tpl;
+  const skillRow=s=>{const l=t.skills[s]||0;return `<div class="row"><div class="name"><b>${esc(s)}</b></div><span class="die">${dieName(l)}${l===0?"✕":""}</span>${dots("skill",s,l,6)}<input data-spec="${esc(s)}" value="${esc(t.specs[s]||"")}" placeholder="espec." style="width:110px;padding:3px 6px;font-size:12px"></div>`};
+  const perOpts=v=>["","Briga","Armas Brancas","Pontaria"].concat(sl.mod).map(p=>`<option value="${esc(p)}" ${v===p?"selected":""}>${p||"— sem teste"}</option>`).join("");
+  const cats=[...new Set(WEAPONS.map(w=>w.cat))].filter(c=>{const al=WCATS_MOD[t.modulo]||WCATS_MOD[store.mod];return !al||al.includes(c)});
+  const n=t.habs.length;
+  return `<div class="panel"><h2>Identidade</h2>
+    <div class="grid3"><div><label>Nome</label><input data-tf="nome" value="${esc(t.nome)}"></div>
+    <div><label>Módulo</label><select data-tsel="modulo">${Object.entries(MODS).map(([k,m])=>`<option value="${k}" ${t.modulo===k?"selected":""}>${m.nome}</option>`).join("")}</select></div>${t.modulo==="fantasia"?`<div><label>Raça</label><select data-traca="1">${RACAS_T.map(r=>`<option value="${r[0]}" ${(t.raca||"")===r[0]?"selected":""}>${r[1]}</option>`).join("")}</select></div>`:""}
+    ${t.nivel==="criatura"?`<div class="grid2"><div><label>Custo (pts)</label><input type="number" min="0" data-tnum="custo" value="${t.custo}"></div><div><label>Vida ×</label><select data-tsel="mult">${[1,2,3,4,5].map(m=>`<option value="${m}" ${(+t.mult||3)===m?"selected":""}>×${m} (${Object.values(TIERS).find(x=>x.mult===m).nome})</option>`).join("")}</select></div></div>`:"<div></div>"}</div>
+    <h3>Nível de ameaça</h3>
+    <div class="cards">${Object.entries(TIERS).map(([k,m])=>`<button class="card${t.nivel===k?" on":""}" data-tier="${k}"><b>${m.nome}</b><small>${m.desc}${m.pts!=null?" · "+m.pts+" pt":""}</small></button>`).join("")}</div>
+    <div class="inline" style="margin-top:10px;flex-wrap:wrap"><span class="note" style="flex:0 0 auto">Aplicar valores do nível com perícia principal:</span>
+      <select id="tplMain" style="flex:1;min-width:150px">${sl.gerais.concat(sl.mod).map(s=>`<option ${s==="Pontaria"?"selected":""}>${esc(s)}</option>`).join("")}</select>
+      <button class="btn small" data-act="applyTpl" style="flex:0 0 auto">Aplicar modelo</button></div>
+    <p class="note">O modelo define atributos, ${dieName(tp.main)} na principal${tp.other?", d"+DICE[tp.other]+" nas outras de combate":""}, PM ${tp.pm}, Sorte ${tp.sorte} e sugere ${tp.habs} Habilidade${tp.habs===1?"":"s"}. Ataques e textos ficam.</p>
+  </div>
+  <div class="panel"><h2>Atributos e derivados</h2>
+    ${ATTRS.map(([k,nm])=>`<div class="row"><div class="name"><b>${nm}</b> <span class="muted">(${k})</span></div><span class="die">${attrTxt(t.attrs[k])}</span>${dots("attr",k,t.attrs[k]||0,maxA)}</div>`).join("")}
+    <p class="note">Clique no ponto marcado para descer. CRE, INT ou POD em 0 aparecem como — (animais, coisas sem mente).</p>
+    <div class="grid4" style="margin-top:8px">
+      <div><label>Vida</label><input type="number" min="1" data-tnum="vidaOv" value="${t.vidaOv??""}" placeholder="auto: ${t.vidaOv?"":d.vida}"></div>
+      <div><label>Ações</label><input type="number" min="1" data-tnum="acoesOv" value="${t.acoesOv??""}" placeholder="auto: ${t.acoesOv?"":d.acoes}"></div>
+      <div><label>Armadura</label><select data-tsel="armor"><option value="0">Nenhuma</option><option value="2" ${t.armor==2?"selected":""}>Leve +2</option><option value="4" ${t.armor==4?"selected":""}>Pesada +4</option></select></div>
+      <div><label>Outra Defesa</label><select data-tsel="defExtra"><option value="0">+0</option><option value="2" ${t.defExtra==2?"selected":""}>+2 (pele, couro)</option><option value="4" ${t.defExtra==4?"selected":""}>+4</option></select></div>
+      <div><label>${t.modulo==="jjk"?"Energia Amaldiçoada":"Pontos de Magia"}</label><input type="number" min="0" data-tnum="pm" value="${t.pm}"></div>
+      <div><label>Pontos de Sorte</label><input type="number" min="0" data-tnum="sorte" value="${t.sorte}"></div>
+    </div>
+    <div class="stats" style="margin-top:10px">${stat("Vida",d.vida)}${stat("Ações",d.acoes)}${stat("Defesa",d.defesa)}${stat("Bônus CaC",d.bonus.length?"+"+d.bonus.map(m=>"d"+m).join(" +"):"—")}</div>
+  </div>
+  <div class="panel"><h2>Perícias</h2><p class="note">Só o que o NPC vai rolar. O campo "espec." aceita especializações separadas por vírgula (rola 2 dados).</p>
+    <div class="grid2"><div><h3>Gerais</h3>${sl.gerais.map(skillRow).join("")}</div><div><h3>${esc(MODS[t.modulo].nome)}</h3>${sl.mod.map(skillRow).join("")||'<p class="note">Sem perícias de módulo.</p>'}
+    <div class="inline" style="margin-top:8px"><input id="newSkill" placeholder="Outra perícia (ex.: Hacking)"><button class="btn small" data-act="addSkill" style="flex:0 0 auto">Adicionar</button></div></div></div>
+  </div>
+  <div class="panel"><h2>Ataques</h2><p class="note">Dano no formato da tabela: dado = Letal, +X = Dor (ex.: 1D10+1). Espalhamento: separe por / (4D6+1 / 2D6+1). Só Dor: "1D4 Dor".</p>
+    ${t.ataques.map((a,i)=>`<div class="atkedit"><input data-atk="${i}" data-af="nome" value="${esc(a.nome)}" placeholder="Nome"><select data-atk="${i}" data-af="pericia">${perOpts(a.pericia)}</select><input data-atk="${i}" data-af="dano" value="${esc(a.dano)}" placeholder="1D6+1"><input data-atk="${i}" data-af="alcance" value="${esc(a.alcance)}" placeholder="Alcance"><input data-atk="${i}" data-af="mun" value="${esc(a.mun)}" placeholder="Mun."><input data-atk="${i}" data-af="prop" value="${esc(a.prop)}" placeholder="Propriedades"><button class="btn small ghost" data-delatk="${i}">✕</button></div>`).join("")}
+    <div class="inline" style="margin-top:8px;flex-wrap:wrap"><select id="addW" style="flex:2;min-width:200px">${cats.map(c=>`<optgroup label="${esc(c)}">${WEAPONS.filter(w=>w.cat===c).map(w=>`<option value="${esc(w.nome)}">${esc(w.nome)} — ${esc(w.dano)}</option>`).join("")}</optgroup>`).join("")}</select>
+    <button class="btn small" data-act="addW" style="flex:0 0 auto">+ Da tabela de Armas</button><button class="btn small" data-act="addAtk" style="flex:0 0 auto">+ Personalizado</button></div>
+  </div>
+  <div class="panel"><h2>Habilidades</h2><div class="bar" style="margin-bottom:8px"><span class="chip ${n===tp.habs?"ok":n>tp.habs?"warn":""}">${n} escolhida${n===1?"":"s"} · sugerido para ${tierName(t)}: ${tp.habs}</span></div>
+    <div class="bar">${HABS.filter(hb=>habVisivelT(t,hb)||t.habs.includes(hb[0]||hb.id)).map(hb=>`<button class="chip${t.habs.includes(hb.id)?" on":""}" data-hab="${hb.id}" title="${esc(hb.ef)}${hb.req?" (Requisito: "+esc(hb.req)+")":""}">${esc(hb.nome)}${hb.req?" *":""}</button>`).join("")}</div>
+    <p class="note">* tem requisito no Núcleo; o mestre pode ignorar para NPCs.</p>
+  </div>
+  <div class="panel"><h2>Regras e comportamento</h2>
+    <label class="chk"><input type="checkbox" data-tchk="imuneDor" ${t.imuneDor?"checked":""}> Limite de Dor 6 (aguenta mais Dor, como o Assassino)</label>
+    <label class="chk"><input type="checkbox" data-tchk="semMoral" ${t.semMoral?"checked":""}> Ignora a Moral (fanático, sem mente, morto-vivo)</label>
+    <div class="grid2" style="margin-top:8px"><div><label>Sanidade (perda e DF)</label><input data-tf="san" value="${esc(t.san)}" placeholder="Ex.: 1d6, DF 7"></div><div><label>Fase${t.nivel==="chefe"?"":" (Chefes)"}</label><input data-tf="fase" value="${esc(t.fase)}" placeholder="O que muda na metade da Vida"></div></div>
+    <label style="margin-top:8px">Regras especiais</label><textarea data-tf="regras">${esc(t.regras)}</textarea>
+    <label style="margin-top:8px">Tática</label><textarea data-tf="tatica">${esc(t.tatica)}</textarea>
+  </div>`;
+}
+
+/* ===================== ENCONTROS ===================== */
+function encPts(e){return e.itens.reduce((s,it)=>{const t=T(it.tid);return s+(t?der(t).pts*it.qtd:0)},0)}
+function verdict(p,b){const r=b?p/b:0;if(r===0)return["Vazio",""];if(r<=.6)return["Fácil","ok"];if(r<=1.2)return["Equilibrado","ok"];if(r<=1.7)return["Difícil","warn"];return["Mortal","bad"]}
+function habVisivelT(t,hb){const req=(Array.isArray(hb)?hb[3]:hb.req)||""; const mod=(t.modulo&&t.modulo!=="generico")?t.modulo:store.mod; if(!mod) return true;
+  const M={cyberpunk:/Cyberpunk/,slasher:/Slasher/,cosmico:/Horror Cósmico/,fantasia:/Fantasia/,jjk:/Jujutsu/}; const tied=Object.entries(M).filter(([k,r])=>r.test(req));
+  if(tied.length) return tied.some(([k])=>k===mod); if(/magia/i.test(req)) return ["fantasia","cosmico","jjk"].includes(mod); return true}
+function encXP(vt){return {"Fácil":2,"Equilibrado":4,"Difícil":6,"Mortal":8}[vt]||0}
+function renderEncs(){
+  const e=E();
+  let h=`<div class="layout"><div class="panel"><h2>Encontros</h2><div class="bar" style="margin-bottom:8px"><button class="btn small primary" data-act="newE">+ Novo encontro</button></div>
+    <div class="list">${store.encs.filter(x=>!store.mod||!x.modulo||x.modulo===store.mod).map(x=>`<button class="li${x.id===store.curE?" on":""}" data-picke="${x.id}"><span>${esc(x.nome)}<br><small>${x.itens.reduce((s,i)=>s+i.qtd,0)} inimigos · ${x.pjs} PJs</small></span><small>${encPts(x)} pt · ${encXP(verdict(encPts(x),x.pjs*2)[0])} XP</small></button>`).join("")}</div></div><div>`;
+  if(!e) return h+'<div class="panel note">Crie um encontro.</div></div></div>';
+  const p=encPts(e),b=e.pjs*2,[vt,vc]=verdict(p,b),pct=Math.min(100,b?p/b/2*100:0);
+  const warn=[];
+  e.itens.forEach(it=>{const t=T(it.tid);if(!t)return;if(t.nivel==="elite"||t.nivel==="chefe")warn.push(`${t.nome}: com ${der(t).acoes} ações, se atacar com todas pode derrubar um PJ por rodada. Use parte em movimento e reações.`)});
+  if(e.itens.some(it=>{const t=T(it.tid);return t&&t.nivel==="chefe"})&&!e.itens.some(it=>{const t=T(it.tid);return t&&(t.nivel==="capanga"||t.nivel==="profissional")}))warn.push("Chefe sozinho: funciona melhor com alguns capangas ao lado.");
+  h+=`<div class="panel"><div class="grid3"><div><label>Nome</label><input data-ef="nome" value="${esc(e.nome)}"></div><div><label>Nº de PJs</label><input type="number" min="1" data-enum="pjs" value="${e.pjs}"></div><div><label>Nomes dos PJs (opcional)</label><input data-ef="nomes" value="${esc(e.nomes)}" placeholder="Lia, Rato, Dona Céu"></div></div>
+    <h3>Orçamento</h3>
+    <div class="inline"><div style="flex:1"><div class="meter ${vc==="bad"?"":vc==="warn"?"dor":"ok"}"><i style="width:${pct}%"></i></div></div><span class="chip ${vc}">${vt}: ${p} de ${b} pt</span><span class="chip">XP por PJ: ${encXP(vt)}</span></div>
+    <p class="note">Cada PJ vale 2 pt. Figurante 0 · Capanga 1 · Profissional 3 · Elite 6 · Chefe 12 · Criatura: custo próprio (use o do nível que ela representa). Alguns NPCs fortes têm custo próprio na ficha (Maldição de 1º Grau 9, Grau Especial 18). Até 60% = Fácil, até 120% = Equilibrado, até 170% = Difícil, acima = Mortal. A testar na mesa.<br><b>XP por PJ</b> ao vencer (lutando ou não): Fácil 2 · Equilibrado 4 · Difícil 6 · Mortal 8. Desafios fora de combate: DF 7 = 1, DF 9 = 2, DF 11+ = 3. Objetivo da missão: +2.</p>
+    ${warn.map(w=>`<div class="note" style="color:var(--accent2)">• ${esc(w)}</div>`).join("")}
+  </div>
+  <div class="panel"><h2>Inimigos</h2>
+    ${e.itens.map((it,i)=>{const t=T(it.tid);if(!t)return `<div class="row"><span class="err">Ameaça removida do bestiário</span><button class="btn small ghost" data-delit="${i}">✕</button></div>`;const d=der(t);return `<div class="row"><div class="name"><b>${esc(t.nome)}</b><small class="muted"> ${tierName(t)} · Vida ${d.vida} · Defesa ${d.defesa} · ${d.acoes} ações · ${d.pts} pt cada</small></div><div class="inline" style="flex:0 0 auto"><button class="btn small" data-qtd="${i}" data-v="-1">−</button><b style="min-width:22px;text-align:center">${it.qtd}</b><button class="btn small" data-qtd="${i}" data-v="1">+</button><button class="btn small ghost" data-delit="${i}">✕</button></div></div>`}).join("")||'<p class="note">Nenhum inimigo ainda.</p>'}
+    <div class="inline" style="margin-top:10px;flex-wrap:wrap"><select id="addT" style="flex:2;min-width:200px">${Object.entries(MODS).filter(([k])=>inMod(k)).map(([k,m])=>{const ts=store.threats.filter(t=>t.modulo===k);return ts.length?`<optgroup label="${m.nome}">${ts.map(t=>`<option value="${t.id}">${esc(t.nome)} (${tierName(t)}, ${der(t).pts} pt)</option>`).join("")}</optgroup>`:""}).join("")}</select>
+    <input id="addQ" type="number" min="1" value="1" style="width:70px;flex:0 0 auto"><button class="btn small" data-act="addIt" style="flex:0 0 auto">Adicionar</button></div>
+    <label style="margin-top:12px">Notas do encontro</label><textarea data-ef="notas" placeholder="Terreno, cobertura, objetivo dos inimigos...">${esc(e.notas)}</textarea>
+    <div class="bar" style="margin-top:12px"><button class="btn primary" data-act="startCombat" ${e.itens.length?"":"disabled"}>⚔ Iniciar combate</button><button class="btn small" data-act="dupE">Duplicar</button><button class="btn small ghost" data-act="delE">Excluir</button></div>
+  </div></div></div>`;
+  return h;
+}
+
+/* ===================== COMBATE ===================== */
+function startCombat(){
+  const e=E();const units=[];
+  const nPJ=Math.max(1,+e.pjs||1);
+  e.itens.forEach(it=>{const t=T(it.tid);if(!t)return;for(let k=0;k<it.qtd;k++){const d=der(t);const vMax=d.vida+(isChefeT(t)&&!t.vidaOv?10*(nPJ-1):0);units.push({uid:uid(),t:clone(t),nome:t.nome+(it.qtd>1?" "+(k+1):""),vida:vMax,vMax,dor:0,acoes:d.acoes,sorte:t.sorte,pm:t.pm,status:"",out:false,dorIg:false})}});
+  const n=Math.max(1,e.pjs),names=(e.nomes||"").split(",").map(s=>s.trim()).filter(Boolean);
+  const pjs=[];for(let i=0;i<n;i++)pjs.push({nome:names[i]||"PJ "+(i+1)});
+  store.combat={enc:e.nome,round:0,units,pjs,init:[],turn:-1,log:[]};
+  newRound();ui.tab="combate";
+}
+function drawDeck(){const V=["A","K","Q","J","10","9","8","7","6","5","4","3","2"],S=["♠","♥","♦","♣"];const d=[];V.forEach(v=>S.forEach(s=>d.push({v,s,rank:V.indexOf(v)*4+S.indexOf(s)})));return d.sort(()=>Math.random()-.5)}
+function newRound(){
+  const c=store.combat;c.round++;const deck=drawDeck();const init=[];
+  const count={};c.units.forEach(u=>count[u.t.id]=(count[u.t.id]||0)+1);
+  const seen={};
+  c.units.forEach(u=>{u.acoes=der(u.t).acoes;u.dorIg=false;});
+  c.units.forEach(u=>{if(u.out)return;const lv=u.t.nivel;
+    if(lv==="chefe"){const nP=Math.max(1,c.pjs.length), nt=2+Math.ceil(Math.max(0,nP-2)/2), mx=Math.ceil(der(u.t).acoes/2); for(let k=1;k<=nt;k++) init.push({label:`${u.nome} (turno ${k} de ${nt} · até ${mx} ações)`,card:deck.pop(),ref:"u:"+u.uid,npc:true});return}
+    const grouped=lv!=="elite"&&count[u.t.id]>1;
+    if(grouped){if(seen[u.t.id])return;seen[u.t.id]=1;init.push({label:u.t.nome+" (grupo)",card:deck.pop(),ref:"g:"+u.t.id,npc:true});return}
+    init.push({label:u.nome,card:deck.pop(),ref:"u:"+u.uid,npc:true});
+  });
+  c.pjs.forEach((p,i)=>init.push({label:p.nome,card:deck.pop(),ref:"p:"+i,npc:false}));
+  init.sort((a,b)=>a.card.rank-b.card.rank);
+  c.init=init;c.turn=-1;logc(`— Rodada ${c.round}: cartas compradas —`);
+}
+function logc(s){store.combat.log.unshift(s);store.combat.log=store.combat.log.slice(0,80)}
+function cardHtml(cd){return `<span class="card-face ${"♥♦".includes(cd.s)?"red":""}">${cd.v}${cd.s}</span>`}
+function applyDor(u,v){
+  const t=u.t;
+  if(t.habs.includes("casca"))v=Math.max(0,v-2);
+    const tot=u.dor+v, lim=(t.imuneDor||t.attrs.CON>=4)?6:4;
+  if(t.nivel==="capanga"||t.nivel==="figurante"){if(tot>=lim){u.dor=lim;u.out=true;u.status=`Fora: ${lim} PD (desmaiou, fugiu ou se rendeu)`;logc(`${u.nome}: ${lim} PD, sai do combate`)}else u.dor=tot;return}
+  const lost=Math.floor(tot/lim);u.dor=tot%lim;
+  if(lost){u.vida=Math.max(0,u.vida-lost);const fx=[];for(let i=0;i<lost;i++){const r=1+Math.floor(Math.random()*6);if(t.nivel==="chefe"&&!u.dorIg){u.dorIg=true;fx.push(`${DOR_TAB[r-1][0]} (ignorada: Duro na queda)`)}else fx.push(`${DOR_TAB[r-1][0]}: ${DOR_TAB[r-1][1]}`)}u.status=fx.join(" · ");logc(`${u.nome}: −${lost} Vida por Dor → ${fx.join("; ")}`);checkDown(u)}
+}
+function applyLetal(u,v){u.vida=Math.max(0,u.vida-v);logc(`${u.nome}: −${v} Vida (Letal)`);checkDown(u)}
+function checkDown(u){if(u.vida<=0){u.out=true;u.status=u.t.nivel==="capanga"||u.t.nivel==="figurante"?"Fora: Vida zerada":"Caído e morrendo (Vida 0)";logc(`${u.nome} caiu`)}}
+function renderCombat(){
+  const c=store.combat;
+  if(!c) return `<div class="panel"><h2>Nenhum combate em andamento</h2><p class="note">Monte um encontro na aba Encontros e clique em "Iniciar combate".</p></div>`;
+  const cur=c.init[c.turn];
+  const groups={};c.units.forEach(u=>{(groups[u.t.id]=groups[u.t.id]||[]).push(u)});
+  let h=`<div class="panel"><div class="inline" style="justify-content:space-between;flex-wrap:wrap"><div><h2 style="margin:0">${esc(c.enc)} · Rodada ${c.round}</h2><span class="note">${c.units.filter(u=>!u.out).length} de ${c.units.length} inimigos de pé</span></div>
+    <div class="bar"><button class="btn primary" data-act="nextTurn">Próximo na Iniciativa →</button><button class="btn" data-act="newRound">Nova rodada (novas cartas)</button><button class="btn small ghost" data-act="endCombat">Encerrar</button></div></div></div>
+  <div class="layout"><div><div class="panel"><h2>Iniciativa</h2><div class="init">${c.init.map((it,i)=>`<div class="it${i===c.turn?" on":""}">${cardHtml(it.card)}<div style="flex:1"><b>${esc(it.label)}</b>${CARD_BONUS[it.card.v]?`<div class="note">${CARD_BONUS[it.card.v]} (e agir por último) ou agir primeiro</div>`:""}</div>${it.npc?"":'<span class="chip">PJ</span>'}</div>`).join("")}</div>
+    <p class="note">Ás age primeiro. Empate: ♠ > ♥ > ♦ > ♣. Grupos iguais compram 1 carta. Chefes compram 2 cartas (+1 a cada 2 PJs além do 2º) e dividem as mesmas ações entre os turnos, no máximo metade por turno.</p></div>
+    <div class="panel"><h2>Moral</h2>${Object.values(groups).filter(g=>g.length>1||g[0].t.nivel!=="chefe").map(g=>{const t=g[0].t,up=g.filter(u=>!u.out).length;return `<div class="row"><div class="name"><b>${esc(t.nome)}</b><small class="muted"> ${up}/${g.length} de pé</small></div>${t.semMoral?'<span class="chip">Ignora</span>':`<button class="btn small ${up<=g.length/2?"primary":""}" data-moral="${t.id}">Testar</button>`}</div>`}).join("")||'<p class="note">—</p>'}
+    <p class="note">Quando metade do grupo ou o líder cai: Vontade contra DF 5. Falhou, foge ou se rende.</p></div>
+    <div class="panel"><h2>Registro</h2><div class="hist" style="border:0;margin:0;padding:0;max-height:300px;overflow:auto">${c.log.map(l=>`<div>${esc(l)}</div>`).join("")}</div></div></div>
+  <div class="units">${c.units.map(u=>unitCard(u,cur)).join("")}</div></div>`;
+  return h;
+}
+function unitCard(u,cur){
+  const t=u.t,d=der(t),turn=cur&&(cur.ref==="u:"+u.uid||cur.ref==="g:"+t.id);
+  const reacts=t.nivel!=="capanga"&&t.nivel!=="figurante";
+  const half=t.nivel==="chefe"&&t.fase&&u.vida<=d.vida/2&&!u.out;
+  return `<div class="unit${u.out?" out":""}${turn?" turn":""}">
+    <div class="inline" style="justify-content:space-between"><h3>${esc(u.nome)}</h3><span class="badge${t.nivel==="chefe"?"":" alt"}">${tierName(t)}</span></div>
+    <div class="note">Defesa ${d.defesa}${d.bonus.length?" · bônus CaC +"+d.bonus.map(m=>"d"+m).join(" +"):""}</div>
+    <div class="uline"><b style="min-width:52px">Vida</b><button class="sq" data-uv="${u.uid}" data-k="vida" data-v="-1">−</button><b>${u.vida}/${u.vMax||d.vida}</b><button class="sq" data-uv="${u.uid}" data-k="vida" data-v="1">+</button><div style="flex:1"><div class="meter"><i style="width:${u.vida/d.vida*100}%"></i></div></div></div>
+    ${`<div class="uline"><b style="min-width:52px">Dor</b><button class="sq" data-uv="${u.uid}" data-k="dor" data-v="-1">−</button><b>${u.dor}/${(t.imuneDor||t.attrs.CON>=4)?6:4}</b><button class="sq" data-uv="${u.uid}" data-k="dor" data-v="1">+</button><div style="flex:1"><div class="meter dor"><i style="width:${Math.min(100,u.dor/(t.imuneDor?6:4)*100)}%"></i></div></div></div>`}
+    <div class="uline"><input type="number" min="1" id="dm_${u.uid}" placeholder="dano" style="width:72px;padding:4px 6px"><button class="btn small" data-dmg="dor" data-u="${u.uid}">Dor</button><button class="btn small" data-dmg="letal" data-u="${u.uid}" style="border-color:var(--accent)">Letal</button></div>
+    <div class="uline"><b style="min-width:52px">Ações</b><button class="sq" data-uv="${u.uid}" data-k="acoes" data-v="-1">−</button><b>${u.acoes}/${d.acoes}</b><button class="sq" data-uv="${u.uid}" data-k="acoes" data-v="1">+</button>${t.sorte?`<span class="chip">Sorte ${u.sorte}</span>`:""}${t.pm?`<span class="chip">${pmLab(u.t.modulo)} ${u.pm}</span><button class="sq" data-uv="${u.uid}" data-k="pm" data-v="-1" title="Gastar 1 ponto">−</button>${u.t.modulo==="fantasia"?`<button class="sq" data-uv="${u.uid}" data-k="pm" data-v="-3" title="Gastar 3 PM">−3</button>`:""}`:""}</div>
+    ${u.status?`<div class="note" style="color:var(--accent2);margin-top:4px">${esc(u.status)}</div>`:""}
+    ${half?`<div class="fase"><b>FASE:</b> ${esc(t.fase)}</div>`:""}
+    <div class="bar" style="margin-top:6px">${t.ataques.map((a,i)=>`<button class="btn small" data-uatk="${i}" data-u="${u.uid}" ${u.out?"disabled":""}>⚔ ${esc(a.nome.length>22?a.nome.slice(0,21)+"…":a.nome)}</button>`).join("")}</div>
+    ${reacts?`<div class="bar" style="margin-top:6px"><button class="btn small ghost" data-ureact="Esquiva" data-u="${u.uid}">Esquivar</button><button class="btn small ghost" data-ureact="Aparar" data-u="${u.uid}">Aparar</button><button class="btn small ghost" data-ureact="Fortitude" data-u="${u.uid}">Suportar</button></div>`:'<div class="note" style="margin-top:4px">Não reage (gasta tudo no turno).</div>'}
+    <div class="bar" style="margin-top:6px"><button class="btn small ghost" data-uout="${u.uid}">${u.out?"Voltar ao combate":"Tirar do combate"}</button><button class="btn small ghost" data-uinfo="${u.uid}">Ficha</button></div>
+  </div>`;
+}
+const U=id=>store.combat&&store.combat.units.find(u=>u.uid===id);
+
+/* ===================== ROLADOR ===================== */
+function openAtk(src,ai){ui.roll={kind:"atk",src,ai,def:5,mod:0,spec:false,band:0,last:null};ui.rollerOpen=true;renderRoller()}
+function openTest(src,key,isAttr,df,react){ui.roll={kind:"test",src,key,isAttr,df:df??5,mod:0,spec:false,react,last:null};ui.rollerOpen=true;renderRoller()}
+function srcT(src){return src.u?U(src.u).t:T(src.tid)}
+function srcName(src){return src.u?U(src.u).nome:T(src.tid).nome}
+const isBando=t=>t.nivel==="capanga"||(t.nivel==="criatura"&&+t.mult===2);
+function hasSpec(t,k){return !!(t.specs[k]&&t.specs[k].trim())}
+function renderRoller(){
+  const r=$("#roller");r.classList.toggle("open",ui.rollerOpen);$("#fab").style.display=ui.rollerOpen?"none":"block";if(!ui.rollerOpen)return;
+  const R=ui.roll||{kind:"free"};let h=`<div class="hd"><b style="font-family:var(--fh)">Rolagem</b><button class="btn small ghost" data-act="closeRoller">✕</button></div><div class="bd">`;
+  if(R.kind==="atk"){const t=srcT(R.src),a=t.ataques[R.ai],lvl=t.skills[a.pericia]||0,bands=parseDano(a.dano);
+    h+=`<div><b>${esc(srcName(R.src))}</b> — ${esc(a.nome)}</div><div class="note">${a.pericia?esc(a.pericia)+" d"+DICE[lvl]+(lvl===0?" (não explode)":""):"sem teste de ataque"} · ${esc(fmtAtk(t,a))}${a.prop?" · "+esc(a.prop):""}</div>
+    <div class="grid2" style="margin-top:8px">${a.pericia?`<div><label>Defesa do alvo</label><select id="rDef">${[3,5,7,9,11,13].map(v=>`<option ${R.def==v?"selected":""}>${v}</option>`).join("")}</select></div><div><label>Modificador</label><input id="rMod" type="number" value="${R.mod}"></div>`:""}
+    ${bands.length>1?`<div><label>Distância</label><select id="rBand">${bands.map((b,i)=>`<option value="${i}" ${R.band==i?"selected":""}>${esc((a.alcance||"").split(" ")[0].split("/")[i]||"faixa "+(i+1))} m · ${esc(fmtBand(b,[]))}</option>`).join("")}</select></div>`:""}</div>
+    ${a.pericia&&!isCaC(a)?`<div style="margin-top:8px"><label>Além do alcance efetivo</label><select id="rFar">${[0,3,6,9,12,15,18,21].map(v=>`<option value="${v}" ${(R.far||0)==v?"selected":""}>${v?v+" m além (dado −"+v/3+" etapa"+(v>3?"s":"")+")":"Dentro do alcance"}</option>`).join("")}</select></div>`:""}
+    ${a.pericia&&hasSpec(t,a.pericia)?`<label class="chk"><input type="checkbox" id="rSpec" ${R.spec?"checked":""}> Especialização: ${esc(t.specs[a.pericia])}</label>`:""}
+    ${a.pericia&&isBando(t)?`<div style="margin-top:8px"><label>Bando: aliados do grupo que já atacaram este alvo nesta rodada</label><select id="rBando">${[["0","Nenhum (1 dado)"],["1","Um (2 dados, fica com o maior)"],["2","Dois ou mais (3 dados, fica com o maior)"]].map(([v,l])=>`<option value="${v}" ${(R.bando||0)==v?"selected":""}>${l}</option>`).join("")}</select></div>`:""}
+    <div class="bar" style="margin-top:8px"><button class="btn primary" data-act="doAtk">${a.pericia?"Atacar":"Rolar dano"}</button>${R.last&&R.src.u&&U(R.src.u).sorte>0&&a.pericia?`<button class="btn" data-act="luckAdd">Sorte +1 (${U(R.src.u).sorte})</button>`:""}</div>`;
+  } else if(R.kind==="test"){const t=srcT(R.src),lvl=R.isAttr?(t.attrs[R.key]||0):(t.skills[R.key]||0),n=R.isAttr?DICE[Math.max(1,Math.min(6,lvl))]:DICE[lvl];
+    h+=`<div><b>${esc(srcName(R.src))}</b> — ${esc(R.react||R.key)}</div><div class="note">${R.isAttr?"teste de atributo":esc(R.key)} · d${n}${!R.isAttr&&lvl===0?" (não explode)":""}</div>
+    <div class="grid2" style="margin-top:8px"><div><label>Dificuldade</label><select id="rDf"><option value="0">— sem DF —</option>${DIFFS.map(([v,nm])=>`<option value="${v}" ${R.df==v?"selected":""}>${v} · ${nm}</option>`).join("")}</select></div><div><label>Modificador</label><input id="rMod" type="number" value="${R.mod}"></div></div>
+    ${!R.isAttr&&hasSpec(t,R.key)?`<label class="chk"><input type="checkbox" id="rSpec" ${R.spec?"checked":""}> Especialização: ${esc(t.specs[R.key])}</label>`:""}
+    <div class="bar" style="margin-top:8px"><button class="btn primary" data-act="doTest">Rolar</button>${R.last&&R.src.u&&U(R.src.u).sorte>0?`<button class="btn" data-act="luckAdd">Sorte +1 (${U(R.src.u).sorte})</button>`:""}</div>`;
+  } else h+='<div class="note">Dado de dano: não explode.</div>';
+  if(R.last) h+=resultHtml(R.last);
+  h+=`<h3 style="font-size:13px;color:var(--muted);margin-top:12px">Dado de dano (não explode)</h3><div class="bar">${[4,6,8,10,12,20].map(n=>`<button class="btn small" data-free="${n}">d${n}</button>`).join("")}<button class="btn small" data-act="dorTab">Tabela de Dor</button></div>`;
+  if(ui.history.length) h+='<div class="hist">'+ui.history.slice(0,8).map(x=>`<div>${esc(x)}</div>`).join("")+'</div>';
+  r.innerHTML=h+'</div>';
+}
+function resultHtml(x){
+  let cls="",txt="";
+  if(x.df){if(x.fumble){cls="v-bad";txt="Falha crítica"}else if(x.total-(x.luck||0)>=x.df*2+1){cls="v-crit";txt=x.atk?"Acerto crítico":"Sucesso crítico"}else if(x.total>=x.df){cls="v-ok";txt=x.atk?"Acertou":"Sucesso"}else{cls="v-bad";txt=x.atk?(x.dmg&&x.dmg.graze?"Raspão":"Errou"):"Falha"}txt+=` <span class="muted" style="font-size:13px">(${x.atk?"Defesa":"DF"} ${x.df})</span>`}
+  return `<div class="result">${x.total!=null?`<div class="total ${cls}">${x.total}</div>`:""}${txt?`<div class="verdict ${cls}">${txt}</div>`:""}<div class="chain">${esc(x.expl)}</div>${x.dmg?`<div class="dmg"><span class="v-bad">${x.dmg.letal} Letal</span> · <span class="v-crit">${x.dmg.dor} Dor</span></div><div class="chain">${esc(x.dmg.txt)}</div>`:""}${x.extra?`<div class="note" style="margin-top:6px">${esc(x.extra)}</div>`:""}</div>`;
+}
+function readForm(){const R=ui.roll,g=id=>document.getElementById(id);if(!R)return;if(g("rDef"))R.def=+g("rDef").value;if(g("rDf"))R.df=+g("rDf").value;if(g("rMod"))R.mod=+g("rMod").value||0;if(g("rBand"))R.band=+g("rBand").value;if(g("rFar"))R.far=+g("rFar").value;R.spec=g("rSpec")?g("rSpec").checked:false;R.bando=g("rBando")?+g("rBando").value:0}
+function doAtk(){
+  readForm();const R=ui.roll,t=srcT(R.src),a=t.ataques[R.ai],bands=parseDano(a.dano),band0=bands[R.band]||bands[0],far=!isCaC(a)?Math.floor((R.far||0)/3):0,band=band0&&far?Object.assign({},band0,{dice:stepDice(band0.dice,far),dorDice:stepDice(band0.dorDice,far)}):band0,bonus=isCaC(a)?bonusDice(t):[];
+  if(!a.pericia){const dm=band?rollDmg(band,bonus,false):null;R.last={total:null,expl:"Sem teste de ataque",dmg:dm,extra:a.prop};ui.history.unshift(`${srcName(R.src)} · ${a.nome}: ${dm?dm.letal+" Letal / "+dm.dor+" Dor":"efeito"}`);return renderRoller()}
+  const lvl=t.skills[a.pericia]||0,tr=testRoll(lvl,R.spec,sfOn(t,a.pericia),isBando(t)?R.bando:0);const total=tr.val+R.mod,hit=total>=R.def,crit=total>=R.def*2+1,fumble=tr.nat1&&!hit;
+  const graze=!hit&&!fumble&&total===R.def-1&&band&&band.dor>0;
+  const dm=hit&&band?rollDmg(band,bonus,crit):graze?{letal:0,dor:band.dor,txt:"Raspão: errou por 1, só a Dor fixa da arma",graze:true}:null;
+  let extra=a.prop||"";if(fumble&&/Não Confiável/.test(a.prop))extra="Emperrou! Gasta 1 ação para voltar a funcionar. "+extra;if(fumble&&/Perigosa/.test(a.prop))extra="Atingiu a si mesmo com o dano da arma! "+extra;
+  R.last={atk:true,total,df:R.def,fumble,expl:tr.txt+(R.mod?" · mod "+(R.mod>0?"+":"")+R.mod:""),dmg:dm,extra};
+  if(R.src.u){const u=U(R.src.u);if(u.acoes>0)u.acoes--;save();}
+  const line=`${srcName(R.src)} · ${a.nome}: ${total} vs ${R.def} → ${fumble?"falha crítica":crit?"crítico":hit?"acertou":graze?"raspão":"errou"}${far?` (${R.far} m além do alcance)`:""}${dm?` (${dm.letal} Letal, ${dm.dor} Dor)`:""}`;
+  ui.history.unshift(line);if(R.src.u)logc(line);
+  renderRoller();if(R.src.u)render();
+}
+function doTest(){
+  readForm();const R=ui.roll,t=srcT(R.src);
+  let lvl,n,tr;
+  if(R.isAttr){const v=Math.max(1,Math.min(6,t.attrs[R.key]||0));n=DICE[v];const ch=rollChain(n,true);tr={val:sum(ch),nat1:sum(ch)===1,txt:fmtCh(n,ch)}}
+  else{lvl=t.skills[R.key]||0;tr=testRoll(lvl,R.spec,sfOn(t,R.key))}
+  const total=tr.val+R.mod;let extra="";
+  if(R.react==="Esquivar")extra=`Declarada antes do ataque: Defesa +${total} contra esse ataque (fica ${der(t).defesa+total}).`;
+  if(R.react==="Suportar")extra=`Converte até ${total} de Letal em Dor; a sobra anula Dor.`;
+  if(R.react==="Aparar")extra=`Bloqueia ataque de até ${total}. Contra-ataca se o ataque + a Defesa do atacante for ${total+(t.habs.includes("mestrearmas")?2:0)} ou menos. Se o ataque foi maior, converte até ${total} de Letal em Dor.`;
+  if(R.moral)extra=total>=5?"Mantém a posição.":"Moral quebrada: o grupo foge ou se rende.";
+  R.last={total,df:R.df,fumble:tr.nat1&&R.df&&total<R.df,expl:tr.txt+(R.mod?" · mod "+R.mod:""),extra};
+  const line=`${srcName(R.src)} · ${R.react||R.key}: ${total}${R.df?" vs "+R.df:""}`;ui.history.unshift(line);if(R.src.u)logc(line);
+  renderRoller();if(R.src.u)render();
+}
+
+/* ===================== CONTROLE ===================== */
+function render(){
+  document.body.dataset.theme=store.mod||"";
+  const cm=$("#campMod"); if(cm) cm.innerHTML=`<option value="">Todos os módulos</option>`+Object.entries(MODS).filter(([k])=>k!=="generico").map(([k,m])=>`<option value="${k}" ${store.mod===k?"selected":""}>${m.nome}</option>`).join("");
+  document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("on",t.dataset.tab===ui.tab));
+  $("#view").innerHTML=ui.tab==="ameacas"?renderThreats():ui.tab==="encontros"?renderEncs():renderCombat();
+  renderRoller();
+}
+function commit(){save();render()}
+function toast(m){const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(toast._t);toast._t=setTimeout(()=>t.style.display="none",2200)}
+function applyTpl(t,main){const tp=TIERS[t.nivel].tpl;ATTRS.forEach(([k],i)=>t.attrs[k]=tp.a[i]);["Briga","Armas Brancas","Pontaria","Esquiva"].forEach(s=>{if(tp.other)t.skills[s]=Math.max(tp.other,0)});t.skills[main]=tp.main;t.pm=tp.pm;t.sorte=tp.sorte;t.vidaOv=null;t.acoesOv=null;Object.keys(t.skills).forEach(k=>{if(!t.skills[k])delete t.skills[k]})}
+
+document.addEventListener("click",ev=>{
+  const b=ev.target.closest("button"); if(!b) return; const d=b.dataset, t=T();
+  if(d.tab){ui.tab=d.tab;return render()}
+  if(d.pickt){store.curT=d.pickt;return commit()}
+  if(d.tview){ui.tview=d.tview;return render()}
+  if(d.tier){t.nivel=d.tier;return commit()}
+  if(d.dot){const key=d.key,i=+d.i;if(d.dot==="attr"){const cur=t.attrs[key]||0;t.attrs[key]=cur===i?i-1:i}else{const cur=t.skills[key]||0;const v=cur===i?i-1:i;if(v<=0)delete t.skills[key];else t.skills[key]=v}return commit()}
+  if(d.hab){const i=t.habs.indexOf(d.hab);if(i>=0)t.habs.splice(i,1);else t.habs.push(d.hab);return commit()}
+  if(d.delatk!=null){t.ataques.splice(+d.delatk,1);return commit()}
+  if(d.troll){return openTest({tid:d.tid},d.key,d.troll==="attr")}
+  if(d.tatk!=null){return openAtk({tid:d.tid},+d.tatk)}
+  if(d.picke){store.curE=d.picke;return commit()}
+  if(d.qtd!=null){const it=E().itens[+d.qtd];it.qtd=Math.max(1,it.qtd+(+d.v));return commit()}
+  if(d.delit!=null){E().itens.splice(+d.delit,1);return commit()}
+  if(d.uv){const u=U(d.uv),dd=der(u.t);if(d.k==="dor"){if(+d.v>0)applyDor(u,1);else u.dor=Math.max(0,u.dor-1)}else{const max={vida:u.vMax||dd.vida,acoes:dd.acoes+2,pm:u.t.pm}[d.k];u[d.k]=Math.max(0,Math.min(max,u[d.k]+(+d.v)));if(d.k==="vida"){if(u.vida>0&&u.out&&!u.status.startsWith("Fora: 6")){u.out=false;u.status=""}checkDown(u)}}return commit()}
+  if(d.dmg){const u=U(d.u),v=parseInt(document.getElementById("dm_"+u.uid).value,10);if(!(v>0))return toast("Digite o dano.");if(d.dmg==="dor")applyDor(u,v);else applyLetal(u,v);return commit()}
+  if(d.uatk!=null){return openAtk({u:d.u},+d.uatk)}
+  if(d.ureact){const u=U(d.u);if(u.acoes<=0)return toast("Sem ações para reagir.");u.acoes--;save();render();let key=d.ureact,nm={Esquiva:"Esquivar",Fortitude:"Suportar"}[key]||"Aparar";if(key==="Aparar")key=(u.t.skills["Armas Brancas"]||0)>=(u.t.skills["Briga"]||0)?"Armas Brancas":"Briga";openTest({u:u.uid},key,false,0,nm);return doTest()}
+  if(d.uout){const u=U(d.uout);u.out=!u.out;if(!u.out){u.status="";if(u.vida<=0)u.vida=1;if(u.dor>=6)u.dor=0}logc(`${u.nome} ${u.out?"saiu do":"voltou ao"} combate`);return commit()}
+  if(d.uinfo){const u=U(d.uinfo);$("#modalBox").innerHTML=statBlock(u.t).replace('class="panel sb"','class="sb"')+'<div class="bar"><button class="btn primary" data-act="closeModal">Fechar</button></div>';$("#modal").classList.add("open");return}
+  if(d.moral){const g=store.combat.units.filter(u=>u.t.id===d.moral&&!u.out);const u=g[0]||store.combat.units.find(x=>x.t.id===d.moral);openTest({u:u.uid},"Vontade",false,5,"Moral");ui.roll.moral=true;return doTest()}
+  if(d.free){const n=+d.free,ch=rollChain(n,false);ui.roll={kind:"free",last:{total:sum(ch),expl:fmtCh(n,ch)}};ui.history.unshift(`d${n}: ${sum(ch)}`);ui.rollerOpen=true;return renderRoller()}
+  switch(d.act){
+    case "newT":{const n=blankT();n.modulo=store.mod||"generico";store.threats.unshift(n);store.curT=n.id;ui.tview="editar";ui.fMod="";ui.fTier="";return commit()}
+    case "dupT":{const n=clone(t);n.id=uid();delete n.builtin;n.nome+=" (cópia)";store.threats.unshift(n);store.curT=n.id;ui.tview="editar";return commit()}
+    case "delT":return openModal("delT");
+    case "confirmDelT":{store.threats=store.threats.filter(x=>x.id!==t.id);store.curT=store.threats[0]&&store.threats[0].id;$("#modal").classList.remove("open");return commit()}
+    case "restore":{let n=0;BUILTIN.forEach(bt=>{if(!store.threats.some(x=>x.id===bt.id)){store.threats.push(clone(bt));n++}});toast(n?`${n} ficha(s) restaurada(s).`:"Todas as prontas já estão no bestiário.");return commit()}
+    case "applyTpl":{applyTpl(t,$("#tplMain").value);toast("Modelo de "+tierName(t)+" aplicado.");return commit()}
+    case "addSkill":{const s=$("#newSkill").value.trim();if(!s)return;if(!t.skills[s])t.skills[s]=1;return commit()}
+    case "addW":{t.ataques.push(W($("#addW").value));return commit()}
+    case "addAtk":{t.ataques.push({nome:"Ataque",pericia:"Briga",dano:"1D4+1",alcance:"Toque",mun:"",prop:""});return commit()}
+    case "addToEnc":{const e=E();if(!e)return toast("Crie um encontro primeiro.");const it=e.itens.find(i=>i.tid===t.id);if(it)it.qtd++;else e.itens.push({tid:t.id,qtd:1});toast(`${t.nome} → ${e.nome}`);return commit()}
+    case "newE":{const n={id:uid(),nome:"Novo encontro",modulo:store.mod||"",pjs:4,nomes:"",itens:[],notas:""};store.encs.unshift(n);store.curE=n.id;return commit()}
+    case "dupE":{const n=clone(E());n.id=uid();n.nome+=" (cópia)";store.encs.unshift(n);store.curE=n.id;return commit()}
+    case "delE":{store.encs=store.encs.filter(x=>x.id!==store.curE);store.curE=store.encs[0]&&store.encs[0].id;return commit()}
+    case "addIt":{const id=$("#addT").value,q=Math.max(1,+$("#addQ").value||1);const e=E();const it=e.itens.find(i=>i.tid===id);if(it)it.qtd+=q;else e.itens.push({tid:id,qtd:q});return commit()}
+    case "startCombat":{if(store.combat)return openModal("replace");startCombat();return commit()}
+    case "confirmStart":{$("#modal").classList.remove("open");startCombat();return commit()}
+    case "newRound":{newRound();return commit()}
+    case "nextTurn":{const c=store.combat;c.turn++;if(c.turn>=c.init.length){newRound();c.turn=0}const it=c.init[c.turn];logc(`Vez de ${it.label} (${it.card.v}${it.card.s})`);return commit()}
+    case "endCombat":{store.combat=null;return commit()}
+    case "openRoller":ui.rollerOpen=true;if(!ui.roll)ui.roll={kind:"free"};return renderRoller();
+    case "closeRoller":ui.rollerOpen=false;return renderRoller();
+    case "doAtk":return doAtk();
+    case "doTest":return doTest();
+    case "luckAdd":{const R=ui.roll,u=U(R.src.u);if(!u||u.sorte<=0||!R.last)return;if(R.last.df&&R.last.total>=R.last.df)return toast("A Sorte só serve para alcançar a DF.");u.sorte--;R.last.total++;R.last.luck=(R.last.luck||0)+1;if(R.last.df&&R.last.total>=R.last.df)R.last.fumble=false;R.last.expl=R.last.expl.replace(/ · Sorte \+\d+$/,"")+" · Sorte +"+R.last.luck;if(R.kind==="atk"&&R.last.atk&&(!R.last.dmg||R.last.dmg.graze)&&R.last.total>=R.last.df){const t2=u.t,a=t2.ataques[R.ai],bands=parseDano(a.dano),b0=bands[R.band]||bands[0],fr=!isCaC(a)?Math.floor((R.far||0)/3):0,band=b0&&fr?Object.assign({},b0,{dice:stepDice(b0.dice,fr),dorDice:stepDice(b0.dorDice,fr)}):b0;if(band)R.last.dmg=rollDmg(band,isCaC(a)?bonusDice(t2):[],R.last.total>=R.last.df*2)}logc(`${u.nome} gasta 1 Sorte`);save();render();return renderRoller()}
+    case "dorTab":{const r=1+Math.floor(Math.random()*6);ui.roll={kind:"free",last:{total:r,expl:`${DOR_TAB[r-1][0]}: ${DOR_TAB[r-1][1]}`}};ui.history.unshift(`Tabela de Dor: ${r} ${DOR_TAB[r-1][0]}`);return renderRoller()}
+    case "closeModal":$("#modal").classList.remove("open");return;
+    case "export":return openModal("export");
+    case "import":return openModal("import");
+    case "copyExport":{const ta=$("#expText");ta.select();try{navigator.clipboard.writeText(ta.value).then(()=>toast("Copiado!"),()=>toast("Selecione e copie manualmente."))}catch(e){toast("Selecione e copie manualmente.")}return}
+    case "doImport":{try{const o=JSON.parse($("#impText").value);const ts=o.threats||(Array.isArray(o)?o:[o]);let n=0;ts.forEach(x=>{if(x&&x.attrs){const c=Object.assign(blankT(),x);c.id=uid();delete c.builtin;store.threats.push(c);n++}});(o.encs||[]).forEach(e=>{const c=clone(e);c.id=uid();store.encs.push(c)});$("#modal").classList.remove("open");toast(`Importado: ${n} ameaça(s)${o.encs?" e "+o.encs.length+" encontro(s)":""}.`);return commit()}catch(e){$("#impErr").textContent="JSON inválido."}return}
+  }
+});
+document.addEventListener("input",ev=>{
+  const el=ev.target,d=el.dataset,t=T();
+  if(d.tf){t[d.tf]=el.value;save();return}
+  if(d.spec){if(el.value.trim())t.specs[d.spec]=el.value;else delete t.specs[d.spec];save();return}
+  if(d.atk!=null){t.ataques[+d.atk][d.af]=el.value;save();return}
+  if(d.ef){E()[d.ef]=el.value;save();return}
+});
+document.addEventListener("change",ev=>{
+  const el=ev.target,d=el.dataset,t=T();
+  if(d.filter){ui[d.filter]=el.value;return render()}
+  if(d.camp){store.mod=el.value; const ft=store.threats.find(x=>inMod(x.modulo)); if(T()&&!inMod(T().modulo)&&ft) store.curT=ft.id; const fe=store.encs.find(x=>!store.mod||!x.modulo||x.modulo===store.mod); if(E()&&store.mod&&E().modulo&&E().modulo!==store.mod) store.curE=fe?fe.id:store.curE; return commit()}
+  if(d.tsel){t[d.tsel]=(d.tsel==="modulo")?el.value:+el.value;return commit()}
+  if(d.traca){t.raca=el.value;return commit()}
+  if(d.tnum){const v=el.value===""?null:Math.max(0,+el.value);t[d.tnum]=(d.tnum==="vidaOv"||d.tnum==="acoesOv")?(v||null):(v||0);return commit()}
+  if(d.tchk){t[d.tchk]=el.checked;return commit()}
+  if(d.enum){E()[d.enum]=Math.max(1,+el.value||1);return commit()}
+  if(d.tf==="nome"||d.ef==="nome"||d.atk!=null||d.spec)return commit();
+  if(["rDef","rDf","rMod","rBand","rSpec","rFar"].includes(el.id))readForm();
+});
+function openModal(kind){
+  const b=$("#modalBox"),t=T();
+  if(kind==="delT")b.innerHTML=`<h2 style="font-size:18px">Excluir “${esc(t.nome)}”?</h2><p class="note">${t.builtin?"É uma ficha pronta; dá para trazer de volta com “Restaurar prontas”.":"Não dá para desfazer. Exporte antes se quiser guardar."}</p><div class="bar"><button class="btn primary" data-act="confirmDelT">Excluir</button><button class="btn" data-act="closeModal">Cancelar</button></div>`;
+  if(kind==="replace")b.innerHTML=`<h2 style="font-size:18px">Já há um combate em andamento</h2><p class="note">Iniciar este encontro encerra o combate atual.</p><div class="bar"><button class="btn primary" data-act="confirmStart">Iniciar mesmo assim</button><button class="btn" data-act="closeModal">Cancelar</button></div>`;
+  if(kind==="export")b.innerHTML=`<h2 style="font-size:18px">Exportar</h2><p class="note">Copie e guarde, ou mande para outro mestre. Inclui bestiário e encontros.</p><textarea id="expText" style="min-height:200px;font-family:JetBrains Mono,monospace;font-size:12px">${esc(JSON.stringify({threats:store.threats,encs:store.encs}))}</textarea><div class="bar" style="margin-top:10px"><button class="btn primary" data-act="copyExport">Copiar</button><button class="btn" data-act="closeModal">Fechar</button></div>`;
+  if(kind==="import")b.innerHTML=`<h2 style="font-size:18px">Importar</h2><p class="note">Cole um texto exportado daqui (ameaças e encontros são acrescentados, nada é apagado).</p><textarea id="impText" style="min-height:200px;font-family:JetBrains Mono,monospace;font-size:12px"></textarea><div class="err" id="impErr"></div><div class="bar" style="margin-top:10px"><button class="btn primary" data-act="doImport">Importar</button><button class="btn" data-act="closeModal">Cancelar</button></div>`;
+  $("#modal").classList.add("open");
+}
+load();render();
+
+(function(){const m=document.getElementById("modal");if(!m)return;
+ new MutationObserver(()=>document.body.classList.toggle("modal-on",m.classList.contains("open"))).observe(m,{attributes:true,attributeFilter:["class"]});
+ m.addEventListener("click",e=>{if(e.target===m)m.classList.remove("open")});
+ document.addEventListener("keydown",e=>{if(e.key==="Escape")m.classList.remove("open")});
+})();
+</script>
+</body>
+</html>

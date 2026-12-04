@@ -1,0 +1,77 @@
+rules_version = '2';
+
+// Regras de segurança do Full House — Mesa.
+// Cole este arquivo inteiro em: Firebase > Firestore Database > Regras > Publicar.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+
+    // Perfil de cada pessoa (nome e estado dos mini-games)
+    match /users/{uid} {
+      allow read, write: if signedIn() && request.auth.uid == uid;
+    }
+
+    match /campanhas/{cid} {
+      function camp()   { return get(/databases/$(database)/documents/campanhas/$(cid)).data; }
+      function member() { return signedIn() && request.auth.uid in camp().membros; }
+      function master() { return signedIn() && camp().mestre == request.auth.uid; }
+
+      allow read: if signedIn() && request.auth.uid in resource.data.membros;
+
+      allow create: if signedIn()
+        && request.resource.data.mestre == request.auth.uid
+        && request.resource.data.membros == [request.auth.uid];
+
+      allow update: if signedIn() && (
+        // Mestre altera qualquer coisa, menos quem é o mestre
+        (resource.data.mestre == request.auth.uid
+          && request.resource.data.mestre == resource.data.mestre
+          && request.auth.uid in request.resource.data.membros)
+        ||
+        // Entrar com convite válido: só adiciona a si mesmo
+        (!(request.auth.uid in resource.data.membros)
+          && resource.data.convite is string && resource.data.convite.size() > 0
+          && request.resource.data.ultimoConvite == resource.data.convite
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['membros', 'nomes', 'ultimoConvite'])
+          && request.resource.data.membros == resource.data.membros.concat([request.auth.uid])
+          && request.resource.data.nomes.diff(resource.data.nomes).affectedKeys().hasOnly([request.auth.uid]))
+        ||
+        // Jogador sai da campanha: só remove a si mesmo
+        (request.auth.uid in resource.data.membros
+          && request.auth.uid != resource.data.mestre
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['membros', 'nomes'])
+          && request.resource.data.membros.toSet() == resource.data.membros.toSet().difference([request.auth.uid].toSet())
+          && request.resource.data.nomes.diff(resource.data.nomes).affectedKeys().hasOnly([request.auth.uid]))
+      );
+
+      allow delete: if signedIn() && resource.data.mestre == request.auth.uid;
+
+      // Fichas: todo o grupo vê; cada jogador edita as suas; o mestre edita todas
+      match /fichas/{fid} {
+        allow read: if member();
+        allow create: if member() && request.resource.data.dono == request.auth.uid;
+        allow update: if master()
+          || (member() && resource.data.dono == request.auth.uid && request.resource.data.dono == request.auth.uid);
+        allow delete: if master() || (member() && resource.data.dono == request.auth.uid);
+      }
+
+      // Ameaças completas (com táticas): só o mestre
+      match /bestiario/{tid} {
+        allow read, write: if master();
+      }
+
+      // Bestiário dos jogadores: só o que o mestre revelou
+      match /revelados/{tid} {
+        allow read: if master() || (member() && resource.data.revelada == true);
+        allow write: if master();
+      }
+
+      // Encontros/combate (só mestre) e módulos (todos leem, mestre edita)
+      match /dados/{docId} {
+        allow read: if master() || (docId == 'modulos' && member());
+        allow write: if master();
+      }
+    }
+  }
+}

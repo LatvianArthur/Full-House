@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Full House — Módulos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0f0d0e;--panel:#181416;--panel2:#201a1d;--line:#352a2f;--field:#120f10;--text:#ece4dc;--muted:#a39791;--accent:#c2352f;--accent2:#e0a24a;--ok:#5fae6e;--bad:#e0574f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 Inter,system-ui,sans-serif}
+h1,h2,h3{font-family:Cinzel,serif;margin:0;font-weight:700}
+h2{font-size:18px;color:var(--accent2);margin-bottom:10px}
+h3{font-size:15px;margin:18px 0 8px;color:var(--text)}
+input,select,textarea{font:inherit;color:var(--text);background:var(--field);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%}
+textarea{resize:vertical;min-height:90px}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--accent2);outline-offset:0;border-color:transparent}
+label{display:block;font-size:12.5px;color:var(--muted);margin:0 0 4px;letter-spacing:.04em}
+.wrap{max-width:1180px;margin:0 auto;padding:18px max(3vw,12px) 60px}
+.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+.top h1{font-size:22px;color:var(--accent2);margin-right:auto}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:38px;padding:0 14px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font:inherit;font-weight:500;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--accent2)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.ghost{background:transparent}
+.btn.small{min-height:30px;padding:0 10px;font-size:13.5px}
+.btn.danger{color:var(--bad)}
+.btn:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.layout{display:grid;grid-template-columns:260px minmax(0,1fr);gap:16px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.list{display:flex;flex-direction:column;gap:6px}
+.item{text-align:left;width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;color:var(--text);cursor:pointer;font:inherit}
+.item small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
+.item.on{border-color:var(--accent2);box-shadow:inset 3px 0 0 var(--accent)}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.grid3{display:grid;grid-template-columns:2fr 1fr 3fr;gap:10px}
+.grid2s{display:grid;grid-template-columns:1fr 2fr;gap:10px}
+.row{margin-bottom:12px}
+.inline{display:flex;gap:8px;align-items:center}
+.check{display:flex;gap:10px;align-items:flex-start;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer}
+.check input{width:auto;margin-top:3px}
+.check b{display:block;font-weight:600}
+.check small{color:var(--muted)}
+.note{color:var(--muted);font-size:13.5px;margin:0 0 10px}
+.group{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px;background:#151113}
+.opt{display:grid;grid-template-columns:1fr 2fr auto;gap:8px;margin-bottom:6px}
+.chk{list-style:none;margin:0;padding:0}
+.chk li{padding:6px 0;border-top:1px solid var(--line);font-size:14px}
+.chk li:first-child{border-top:0}
+.chk .ok{color:var(--ok)}.chk .bad{color:var(--bad)}.chk .warn{color:var(--accent2)}
+.empty{text-align:center;padding:40px 16px;color:var(--muted)}
+.empty h2{margin-bottom:6px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;padding:16px;z-index:10}
+.modal.open{display:flex}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;width:min(640px,100%);max-height:90vh;overflow:auto}
+.box textarea{min-height:220px;font-family:ui-monospace,Menlo,monospace;font-size:12.5px}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--accent2);border-radius:10px;padding:10px 16px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20;max-width:90vw}
+.toast.on{opacity:1}
+.err{color:var(--bad);font-size:13.5px;min-height:1.4em}
+@media(max-width:820px){.layout{grid-template-columns:1fr}.grid2,.grid2s{grid-template-columns:1fr}.grid3{grid-template-columns:1fr 1fr}.grid3>:last-child{grid-column:1/-1}.opt{grid-template-columns:1fr auto}.opt textarea,.opt input+input{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <h1>Módulos próprios</h1>
+    <button class="btn primary" data-act="new">+ Novo módulo</button>
+    <button class="btn" data-act="import">Importar</button>
+    <button class="btn" data-act="exportAll">Exportar todos</button>
+  </div>
+  <div id="view"></div>
+</div>
+<div class="modal" id="modal"><div class="box" id="box"></div></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+const KEY="fullhouse.modulos.v1";
+const ATTRS=["FOR","CON","AGI","TAM","CRE","INT","POD"];
+const GERAIS=["Atletismo","Briga","Armas Brancas","Pontaria","Esquiva","Fortitude","Vontade","Furtividade","Percepção","Investigação","Intuição","Acadêmicos","Medicina","Sobrevivência","Condução","Persuasão","Enganação","Intimidação"];
+const PRONTOS=["Slasher","Horror Cósmico","Cyberpunk","Fantasia","Jujutsu Kaizen","The Witcher","Personalizado"];
+const $=q=>document.querySelector(q);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+const uid=()=>"u_"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+let L=[], cur=null, storageOk=true, saveT=null;
+
+function blank(){return {id:uid(),nome:"",desc:"",skills:[["","INT",""],["","INT",""]],credito:10,combate:false,magia:false,pmSkill:0,recurso:"",extraOn:false,extra:{nome:"",base:"zero",max:12,note:""},regra:"",grupos:[]}}
+function norm(u){
+  const b=blank(); const o=Object.assign(b,u||{});
+  if(typeof o.id!=="string"||!/^u_[a-z0-9]+$/.test(o.id)) o.id=uid();
+  o.nome=String(o.nome||""); o.desc=String(o.desc||""); o.regra=String(o.regra||""); o.recurso=String(o.recurso||"");
+  o.skills=[0,1].map(i=>{const x=Array.isArray(o.skills)&&o.skills[i]||[]; return [String(x[0]||""),ATTRS.includes(x[1])?x[1]:"INT",String(x[2]||"")]});
+  o.credito=o.credito===20?20:10; o.combate=!!o.combate; o.magia=!!o.magia; o.pmSkill=o.pmSkill===1?1:0;
+  o.extra=Object.assign({nome:"",base:"zero",max:12,note:""},o.extra||{});
+  if(!["zero","cheio","pod10"].includes(o.extra.base)) o.extra.base="zero";
+  o.extraOn=!!(o.extraOn||(u&&u.extra&&u.extra.nome&&u.extraOn!==false));
+  o.grupos=(Array.isArray(o.grupos)?o.grupos:[]).slice(0,3).map(g=>({nome:String(g&&g.nome||""),note:String(g&&g.note||""),opts:(Array.isArray(g&&g.opts)?g.opts:[]).slice(0,16).map(x=>({nome:String(x&&x.nome||""),ef:String(x&&x.ef||"")}))}));
+  return o;
+}
+/* O que fichas e ameaças leem: só o que está preenchido. */
+function out(o){const r=JSON.parse(JSON.stringify(o)); if(!r.extraOn) r.extra=null; delete r.extraOn; return r}
+function load(){try{const r=localStorage.getItem(KEY); const a=r?JSON.parse(r):[]; L=Array.isArray(a)?a.map(norm):[];}catch(e){storageOk=false; L=[]} cur=L.length?L[0].id:null}
+function saveNow(){clearTimeout(saveT); try{localStorage.setItem(KEY,JSON.stringify(L.map(out)))}catch(e){storageOk=false; toast("Não foi possível salvar neste navegador.")}}
+function save(){clearTimeout(saveT); saveT=setTimeout(saveNow,350)}
+const M=()=>L.find(x=>x.id===cur);
+function toast(t){const e=$("#toast"); e.textContent=t; e.classList.add("on"); clearTimeout(e._t); e._t=setTimeout(()=>e.classList.remove("on"),2600)}
+
+function checks(m){
+  const r=[], sk=m.skills.map(s=>s[0].trim());
+  if(!m.nome.trim()) r.push(["bad","Dê um nome ao módulo."]);
+  else if(PRONTOS.some(n=>n.toLowerCase()===m.nome.trim().toLowerCase())) r.push(["warn","Já existe um módulo pronto com esse nome; na ficha os dois vão aparecer."]);
+  sk.forEach((n,i)=>{if(!n) r.push(["bad",`Falta o nome da perícia ${i+1}.`]); else if(GERAIS.some(g=>g.toLowerCase()===n.toLowerCase())) r.push(["warn",`${n} já é perícia Geral. Crie só o que as 18 Gerais não cobrem.`])});
+  if(sk[0]&&sk[0].toLowerCase()===sk[1].toLowerCase()) r.push(["bad","As duas perícias têm o mesmo nome."]);
+  if(m.extraOn){
+    if(!m.extra.nome.trim()) r.push(["bad","Dê um nome ao recurso da regra extra."]);
+    if(m.extra.base!=="pod10"&&(+m.extra.max)%2) r.push(["warn","Use um máximo par, como o resto da engine."]);
+  }
+  if(m.extraOn&&m.regra.trim().length>900) r.push(["warn","A regra extra passou de umas poucas linhas. Um módulo tem no máximo uma regra, e curta."]);
+  m.grupos.forEach((g,i)=>{if(!g.nome.trim()) r.push(["bad",`Opções de criação ${i+1}: falta o nome do grupo.`]); if(!g.opts.some(o=>o.nome.trim())) r.push(["bad",`${g.nome||"Grupo "+(i+1)}: adicione ao menos uma opção.`]); if(g.opts.some(o=>o.nome.trim()&&!o.ef.trim())) r.push(["warn",`${g.nome||"Grupo "+(i+1)}: há opção sem Poder.`])});
+  if(!r.length) r.push(["ok","Pronto. O módulo já aparece no Criador de Fichas e no Criador de Ameaças."]);
+  return r;
+}
+
+function render(){
+  const v=$("#view");
+  if(!L.length){v.innerHTML=`<div class="panel empty"><h2>Nenhum módulo próprio ainda</h2><p class="note" style="max-width:54ch;margin:0 auto 14px">Um módulo troca 2 perícias, define o Crédito e acrescenta no máximo uma regra própria. O que você criar aqui aparece como opção no Criador de Fichas e no Criador de Ameaças.</p><button class="btn primary" data-act="new">+ Novo módulo</button></div>${storageOk?"":'<p class="err" style="text-align:center">Este navegador não está salvando dados: exporte antes de sair.</p>'}`; return}
+  const m=M();
+  const list=L.map(x=>`<button class="item${x.id===cur?" on":""}" data-pick="${x.id}"><b>${esc(x.nome||"Sem nome")}</b><small>${esc([x.skills[0][0],x.skills[1][0]].filter(Boolean).join(" · ")||"sem perícias")}${x.combate?" · combate":""}</small></button>`).join("");
+  const sel=(f,opts,v)=>`<select data-f="${f}">${opts.map(([k,n])=>`<option value="${k}" ${String(v)===String(k)?"selected":""}>${esc(n)}</option>`).join("")}</select>`;
+  const skill=i=>`<div class="grid2s row"><div><label>Perícia ${i+1}</label><input data-f="sk.${i}.0" value="${esc(m.skills[i][0])}" placeholder="${i?"Jogatina":"Duelo"}" maxlength="40"></div><div><label>Para que serve</label><input data-f="sk.${i}.2" value="${esc(m.skills[i][2])}" placeholder="${i?"Cartas, dados e trapaça":"Sacar, atirar primeiro, ler o adversário"}" maxlength="120"></div></div>`;
+  const grupos=m.grupos.map((g,gi)=>`<div class="group"><div class="inline" style="margin-bottom:8px"><div style="flex:1"><label>Nome do grupo</label><input data-f="g.${gi}.nome" value="${esc(g.nome)}" placeholder="Arquétipo, Raça, Papel…" maxlength="30"></div><button class="btn small ghost danger" data-act="delG" data-g="${gi}" style="align-self:flex-end" aria-label="Apagar grupo">✕ Grupo</button></div>
+    <div class="row"><label>Nota (aparece na criação)</label><input data-f="g.${gi}.note" value="${esc(g.note)}" placeholder="Quem você era antes da noite começar." maxlength="200"></div>
+    <label>Opções (nome e Poder)</label>${g.opts.map((o,oi)=>`<div class="opt"><input data-f="o.${gi}.${oi}.nome" value="${esc(o.nome)}" placeholder="Nome" maxlength="40"><input data-f="o.${gi}.${oi}.ef" value="${esc(o.ef)}" placeholder="Poder: uma vez por cena, …" maxlength="300"><button class="btn small ghost" data-act="delO" data-g="${gi}" data-o="${oi}" aria-label="Apagar opção">✕</button></div>`).join("")}
+    ${g.opts.length<16?`<button class="btn small" data-act="addO" data-g="${gi}">+ Opção</button>`:""}</div>`).join("");
+  v.innerHTML=`<div class="layout">
+    <div class="panel"><h2>Seus módulos</h2><div class="list">${list}</div>${storageOk?"":'<p class="err">Este navegador não está salvando dados: exporte antes de sair.</p>'}</div>
+    <div>
+      <div class="panel" style="margin-bottom:16px">
+        <div class="inline" style="flex-wrap:wrap;margin-bottom:12px"><h2 style="margin:0 auto 0 0">${esc(m.nome||"Novo módulo")}</h2>
+          <button class="btn small" data-act="export">Exportar</button><button class="btn small" data-act="text">Copiar como texto</button><button class="btn small" data-act="dup">Duplicar</button><button class="btn small ghost danger" data-act="del">Apagar</button></div>
+        <h3 style="margin-top:0">1. Cenário</h3>
+        <div class="grid2 row"><div><label>Nome do módulo</label><input data-f="nome" value="${esc(m.nome)}" placeholder="Velho Oeste" maxlength="40"></div>
+        <div><label>O que os personagens fazem (uma frase)</label><input data-f="desc" value="${esc(m.desc)}" placeholder="Caçadores de recompensa num território sem lei." maxlength="140"></div></div>
+        <h3>2. As 2 perícias do módulo</h3>
+        <p class="note">Só o que as 18 Gerais não cobrem. Condução já cobre cavalgar; Sobrevivência já cobre rastrear.</p>
+        ${skill(0)}${skill(1)}
+        <h3>3. Crédito</h3>
+        <div class="row">${sel("credito",[[10,"CRE × 10 PC na 1ª missão, CRE × 4 nas seguintes (padrão)"],[20,"CRE × 20 e CRE × 8 (equipamento caro, como implantes)"]],m.credito)}</div>
+        <h3>4. Combate</h3>
+        <label class="check"><input type="checkbox" data-f="combate" ${m.combate?"checked":""}><span><b>Módulo de combate</b><small>+20 de Vida para PJs e NPCs (+10 para Capangas). Deixe desmarcado se o gênero pede fragilidade.</small></span></label>
+        <h3>5. Magia ou poder</h3>
+        <label class="check" style="margin-bottom:10px"><input type="checkbox" data-f="magia" ${m.magia?"checked":""}><span><b>O cenário tem magia</b><small>Os pontos se chamam Pontos de Magia e pagam feitiços. Sem magia, chamam-se Determinação e só rerrolam.</small></span></label>
+        <div class="grid2 row">${m.magia&&m.combate?`<div><label>Perícia que faz a reserva crescer</label>${sel("pmSkill",[[0,m.skills[0][0]||"Perícia 1"],[1,m.skills[1][0]||"Perícia 2"]],m.pmSkill)}<p class="note" style="margin-top:4px">Reserva = (POD + perícia) × 4; rerrolar custa 3.</p></div>`:`<div><p class="note" style="margin:22px 0 0">Reserva = POD por sessão${m.magia?"":", só para rerrolar"}.</p></div>`}
+        <div><label>Nome dos pontos (opcional)</label><input data-f="recurso" value="${esc(m.recurso)}" placeholder="${m.magia?"Pontos de Magia":"Determinação"}" maxlength="24"></div></div>
+        <h3>6. Regra extra</h3>
+        <p class="note">No máximo uma, curta, que reforce o tema e acompanhe um recurso só (Medo no Slasher, Humanidade no Cyberpunk).</p>
+        <label class="check" style="margin-bottom:10px"><input type="checkbox" data-f="extraOn" ${m.extraOn?"checked":""}><span><b>A regra tem um recurso para marcar na ficha</b><small>Vira um contador com + e − na ficha do jogador.</small></span></label>
+        ${m.extraOn?`<div class="grid3 row"><div><label>Nome do recurso</label><input data-f="ex.nome" value="${esc(m.extra.nome)}" placeholder="Reputação" maxlength="24"></div><div><label>Máximo</label>${m.extra.base==="pod10"?'<input value="POD × 10" disabled>':`<input type="number" min="2" max="99" step="2" data-f="ex.max" value="${esc(m.extra.max)}">`}</div><div><label>Como começa</label>${sel("ex.base",[["zero","Em 0 e sobe (como o Medo)"],["cheio","Cheio e desce"],["pod10","POD × 10, cheio (como a Humanidade)"]],m.extra.base)}</div></div>
+        <div class="row"><label>Lembrete na ficha</label><input data-f="ex.note" value="${esc(m.extra.note)}" placeholder="+1 a cada duelo vencido. Em 12, todo mundo conhece seu nome." maxlength="300"></div>`:""}
+        <div class="row"><label>Texto da regra (aparece na ficha)</label><textarea data-f="regra" placeholder="Impasse: antes de um tiroteio, os duelistas se encaram e rolam Duelo, resistido. Quem vence atira primeiro, com 1 ação, antes das cartas da 1ª rodada." maxlength="2000">${esc(m.regra)}</textarea></div>
+      </div>
+      <div class="panel" style="margin-bottom:16px">
+        <h2>Opções de criação</h2>
+        <p class="note">Listas como Arquétipo, Raça ou Papel. Cada opção dá um Poder, e o jogador escolhe uma de cada grupo na criação. Até 3 grupos.</p>
+        ${grupos}
+        ${m.grupos.length<3?`<button class="btn" data-act="addG">+ Grupo de opções</button>`:""}
+      </div>
+      <div class="panel"><h2>Conferência</h2><ul class="chk" id="chk">${chkHtml(m)}</ul></div>
+    </div></div>`;
+}
+const chkHtml=m=>checks(m).map(([k,t])=>`<li class="${k}">${k==="ok"?"✓":k==="bad"?"✕":"!"} ${esc(t)}</li>`).join("");
+
+function setF(m,f,val){
+  const p=f.split(".");
+  if(p[0]==="sk") m.skills[+p[1]][+p[2]]=val;
+  else if(p[0]==="ex") m.extra[p[1]]=p[1]==="max"?(parseInt(val,10)||2):val;
+  else if(p[0]==="g") m.grupos[+p[1]][p[2]]=val;
+  else if(p[0]==="o") m.grupos[+p[1]].opts[+p[2]][p[3]]=val;
+  else if(f==="credito"||f==="pmSkill") m[f]=+val;
+  else m[f]=val;
+}
+document.addEventListener("input",e=>{
+  const t=e.target, f=t.dataset.f; if(!f) return; const m=M(); if(!m) return;
+  if(t.type==="checkbox") return;
+  setF(m,f,t.value); save();
+  const c=$("#chk"); if(c) c.innerHTML=chkHtml(m);
+  if(f==="nome"||f.startsWith("sk.")){const it=document.querySelector(`.item[data-pick="${m.id}"]`); if(it) it.innerHTML=`<b>${esc(m.nome||"Sem nome")}</b><small>${esc([m.skills[0][0],m.skills[1][0]].filter(Boolean).join(" · ")||"sem perícias")}${m.combate?" · combate":""}</small>`;}
+});
+document.addEventListener("change",e=>{
+  const t=e.target, f=t.dataset.f; if(!f) return; const m=M(); if(!m) return;
+  if(t.type==="checkbox"){m[f]=t.checked; if(f==="extraOn"&&t.checked&&!m.extra.nome) m.extra.max=12;}
+  else setF(m,f,t.value);
+  saveNow(); if(t.tagName==="SELECT"||t.type==="checkbox") render();
+});
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-act],[data-pick]"); if(!b) return;
+  if(b.dataset.pick){saveNow(); cur=b.dataset.pick; return render()}
+  const m=M(), a=b.dataset.act;
+  if(a==="new"){const n=blank(); L.push(n); cur=n.id; saveNow(); render(); const i=document.querySelector('[data-f="nome"]'); if(i) i.focus(); return}
+  if(a==="dup"&&m){const n=norm(JSON.parse(JSON.stringify(m))); n.id=uid(); n.nome=(m.nome||"Módulo")+" (cópia)"; L.push(n); cur=n.id; saveNow(); return render()}
+  if(a==="del"&&m) return openModal("del");
+  if(a==="confirmDel"&&m){L=L.filter(x=>x.id!==m.id); cur=L.length?L[0].id:null; saveNow(); closeModal(); toast("Módulo apagado."); return render()}
+  if(a==="addG"&&m){m.grupos.push({nome:"",note:"",opts:[{nome:"",ef:""}]}); saveNow(); return render()}
+  if(a==="delG"&&m){m.grupos.splice(+b.dataset.g,1); saveNow(); return render()}
+  if(a==="addO"&&m){m.grupos[+b.dataset.g].opts.push({nome:"",ef:""}); saveNow(); render(); const ins=document.querySelectorAll(`[data-f^="o.${b.dataset.g}."][data-f$=".nome"]`); if(ins.length) ins[ins.length-1].focus(); return}
+  if(a==="delO"&&m){m.grupos[+b.dataset.g].opts.splice(+b.dataset.o,1); saveNow(); return render()}
+  if(a==="export"&&m) return openModal("export",JSON.stringify({fullhouse:"modulo",v:1,modulo:out(m)},null,1),(m.nome||"modulo")+".json");
+  if(a==="exportAll"){if(!L.length) return toast("Nenhum módulo para exportar."); return openModal("export",JSON.stringify({fullhouse:"modulos",v:1,modulos:L.map(out)},null,1),"modulos-full-house.json")}
+  if(a==="text"&&m) return openModal("text",asText(m));
+  if(a==="import") return openModal("import");
+  if(a==="copy"){const ta=$("#box textarea"); ta.select(); try{navigator.clipboard.writeText(ta.value).then(()=>toast("Copiado."),()=>toast("Texto selecionado: copie com Ctrl+C."))}catch(err){toast("Texto selecionado: copie com Ctrl+C.")} return}
+  if(a==="download"){try{const blob=new Blob([$("#box textarea").value],{type:"application/json"}); const u=URL.createObjectURL(blob); const l=document.createElement("a"); l.href=u; l.download=b.dataset.name||"modulo.json"; document.body.appendChild(l); l.click(); l.remove(); setTimeout(()=>URL.revokeObjectURL(u),1000);}catch(err){toast("Não deu para baixar aqui. Use Copiar.")} return}
+  if(a==="doImport") return doImport($("#impText").value);
+  if(a==="close") return closeModal();
+});
+$("#modal").addEventListener("click",e=>{if(e.target.id==="modal") closeModal()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape") closeModal()});
+
+function openModal(kind,txt,name){
+  const b=$("#box"), m=M();
+  if(kind==="del") b.innerHTML=`<h2>Apagar “${esc(m.nome||"Sem nome")}”?</h2><p class="note">Fichas que já usam este módulo continuam funcionando, porque guardam uma cópia dele. Ele só deixa de aparecer como opção para fichas novas. Se quiser guardar, exporte antes.</p><div class="inline"><button class="btn danger" data-act="confirmDel">Apagar</button><button class="btn ghost" data-act="close">Cancelar</button></div>`;
+  if(kind==="export") b.innerHTML=`<h2>Exportar</h2><p class="note">Guarde o arquivo ou mande o texto para os jogadores. Eles importam aqui, na aba Módulos.</p><textarea readonly>${esc(txt)}</textarea><div class="inline" style="margin-top:10px;flex-wrap:wrap"><button class="btn primary" data-act="copy">Copiar</button><button class="btn" data-act="download" data-name="${esc(name)}">Baixar arquivo</button><button class="btn ghost" data-act="close">Fechar</button></div>`;
+  if(kind==="text") b.innerHTML=`<h2>Texto do módulo</h2><p class="note">No formato dos capítulos do Livro de Regras, pronto para colar num documento.</p><textarea readonly>${esc(txt)}</textarea><div class="inline" style="margin-top:10px"><button class="btn primary" data-act="copy">Copiar</button><button class="btn ghost" data-act="close">Fechar</button></div>`;
+  if(kind==="import") b.innerHTML=`<h2>Importar módulo</h2><p class="note">Cole o texto exportado ou escolha o arquivo. Um módulo que você já tem é atualizado pela versão importada.</p><input type="file" id="impFile" accept=".json,application/json,text/plain" style="margin-bottom:10px"><textarea id="impText" placeholder='{"fullhouse":"modulo", …}'></textarea><p class="err" id="impErr"></p><div class="inline"><button class="btn primary" data-act="doImport">Importar</button><button class="btn ghost" data-act="close">Cancelar</button></div>`;
+  $("#modal").classList.add("open");
+  const f=$("#impFile"); if(f) f.addEventListener("change",()=>{const x=f.files&&f.files[0]; if(!x) return; if(x.size>512000){$("#impErr").textContent="Arquivo grande demais."; return} const r=new FileReader(); r.onload=()=>{$("#impText").value=String(r.result||"")}; r.readAsText(x);});
+}
+function closeModal(){$("#modal").classList.remove("open")}
+function doImport(txt){
+  let o; try{o=JSON.parse(txt)}catch(e){$("#impErr").textContent="Texto inválido: cole exatamente o que foi exportado."; return}
+  let list=o&&o.fullhouse==="modulo"?[o.modulo]:o&&o.fullhouse==="modulos"?o.modulos:Array.isArray(o)?o:[o];
+  list=(Array.isArray(list)?list:[]).filter(x=>x&&typeof x==="object"&&!Array.isArray(x)&&String(x.nome||"").trim()&&Array.isArray(x.skills));
+  if(!list.length){$("#impErr").textContent="Nenhum módulo encontrado nesse texto."; return}
+  let novos=0, att=0;
+  list.slice(0,50).forEach(x=>{const n=norm(x); const i=L.findIndex(y=>y.id===n.id); if(i>=0){L[i]=n; att++} else {L.push(n); novos++} cur=n.id});
+  saveNow(); closeModal(); render();
+  toast([novos?novos+(novos>1?" módulos importados":" módulo importado"):"",att?att+(att>1?" atualizados":" atualizado"):""].filter(Boolean).join(", ")+".");
+}
+function asText(m){
+  const sk=m.skills.map(s=>s[0]||"?"), rec=m.recurso||(m.magia?"Pontos de Magia":"Determinação");
+  let t=`### ${m.nome||"Módulo"}\n\n${m.desc}\n\n`;
+  t+=`- **Perícias:** ${m.skills.map(s=>s[0]+(s[2]?` (${s[2]})`:"")).join(" e ")}.\n`;
+  t+=`- **Crédito:** CRE × ${m.credito} PC na primeira missão, CRE × ${m.credito===20?8:4} nas seguintes.\n`;
+  t+=m.combate?`- **Módulo de combate:** +20 de Vida (Capangas, +10), Dor converte a cada 4 PD.\n`:`- **Sem o +20 de Vida.**\n`;
+  t+=m.magia?(m.combate?`- **${rec}:** (POD + ${sk[m.pmSkill]}) × 4 (+6 com Ocultista). Rerrolar custa 3.\n`:`- **${rec}:** POD por sessão; pagam feitiços e rerrolam.\n`):`- **${rec}:** POD por sessão, só para rerrolar.\n`;
+  if(m.extraOn&&m.extra.nome) t+=`- **Regra extra:** ${m.extra.nome} (${m.extra.base==="pod10"?"POD × 10":m.extra.base==="zero"?"0 a "+m.extra.max:m.extra.max+", começa cheio"}).${m.extra.note?" "+m.extra.note:""}\n`;
+  if(m.regra.trim()) t+=`\n${m.regra.trim()}\n`;
+  m.grupos.forEach(g=>{if(!g.nome) return; t+=`\n#### ${g.nome}\n\n${g.note?g.note+"\n\n":""}| ${g.nome} | Poder |\n| --- | --- |\n`; g.opts.filter(o=>o.nome).forEach(o=>{t+=`| ${o.nome} | ${o.ef} |\n`})});
+  return t;
+}
+window.addEventListener("storage",e=>{if(e.key===KEY){const c=cur; load(); if(L.some(x=>x.id===c)) cur=c; render()}});
+load(); render();
+</script>
+</body>
+</html>
