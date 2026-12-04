@@ -148,6 +148,25 @@ details.gmx summary{cursor:pointer;color:var(--gold);font-size:14px;min-height:3
 .toast.on{opacity:1;transform:translateX(-50%)}
 .toast.bad{border-color:var(--red)}
 
+/* ---- imagens ---- */
+.imgbox{max-width:min(720px,100%);width:100%;text-align:center}
+.imgbox img{max-width:100%;max-height:70vh;border-radius:14px;border:1px solid var(--line);display:block;margin:0 auto;background:var(--panel)}
+.center-row{justify-content:center}
+.hero{position:relative;border-radius:20px;overflow:hidden;margin-bottom:26px;min-height:clamp(160px,26vw,280px);display:flex;align-items:flex-end;background:var(--panel) center/cover no-repeat;border:1px solid var(--line)}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(15,13,14,0) 30%,rgba(15,13,14,.92) 100%)}
+.hero .ht{position:relative;z-index:1;padding:22px 24px}
+.hero h1{margin:0}
+.add-banner{display:inline-flex;margin:-14px 0 22px;font-size:14px}
+.banner-prev{width:100%;aspect-ratio:5/2;border-radius:14px;border:1px dashed var(--line);background:var(--panel2) center/cover no-repeat;margin-bottom:12px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:14px}
+.banner-prev.has{border-style:solid}
+.camp{position:relative;overflow:hidden}
+.camp.bn{background-size:cover;background-position:center}
+.camp.bn::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(24,20,22,.95) 35%,rgba(24,20,22,.55))}
+.camp>span{position:relative}
+.av{width:34px;height:42px;border-radius:7px;object-fit:cover;border:1px solid var(--line);flex:none}
+.who-row{display:flex;align-items:center;gap:10px}
+.avs{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+
 @media(max-width:1100px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:700px){.cards{grid-template-columns:1fr}.card{min-height:190px}.nav-a{padding:0 11px;font-size:14px}.logo{display:none}.grid2{grid-template-columns:1fr}.sync span{display:none}.camp-btn{max-width:140px}}
 @media(prefers-reduced-motion:reduce){.card{transition:none}.card:hover{transform:none}.spin,.sync.saving i{animation:none}}

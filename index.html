@@ -119,6 +119,16 @@
     <button class="btn primary" id="takeOver" type="button">Usar nesta aba</button>
   </div>
 </div>
+<div class="overlay" id="imgBox" hidden role="dialog" aria-modal="true" aria-label="Imagem">
+  <div class="imgbox">
+    <img id="imgBig" alt="">
+    <div class="btnrow center-row">
+      <button class="btn primary" id="imgSwap" type="button">Trocar imagem</button>
+      <button class="btn danger" id="imgDel" type="button">Remover</button>
+      <button class="btn ghost" id="imgClose" type="button">Fechar</button>
+    </div>
+  </div>
+</div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script type="module" src="app.js"></script>

@@ -83,6 +83,7 @@ const channels = {};      // por chave do localStorage
 let revealed = {};        // revelados/{id} -> dados
 let party = [];           // fichas do grupo (só nomes) para a aba Campanha
 let miniPending = null, miniT;
+let images = {};          // imagens/{id} -> dataURL
 const invite = (() => { const p = new URLSearchParams(location.search); const c = p.get("c"), k = p.get("k"); return c && k ? { c, k } : null })();
 
 /* =====================================================================
@@ -294,9 +295,15 @@ function makeChannels() {
 
   // Fichas do grupo (aba Campanha)
   unsubs.push(onSnapshot(collection(db, "campanhas", cid, "fichas"), snap => {
-    party = snap.docs.map(d => ({ id: d.id, nome: d.data().nome, dono: d.data().dono, donoNome: d.data().donoNome }));
+    party = snap.docs.map(d => ({ id: d.id, nome: d.data().nome, dono: d.data().dono, donoNome: d.data().donoNome, retrato: (parse(d.data().json, {}) || {}).retrato || null }));
     if (curView() === "mesa") renderMesa();
   }, err => console.error(err)));
+
+  // Imagens da campanha (retratos, itens, banner)
+  waits.push(listen(collection(db, "campanhas", cid, "imagens"), snap => {
+    snap.docChanges().forEach(ch => { if (ch.type === "removed") delete images[ch.doc.id]; else images[ch.doc.id] = ch.doc.data().data; });
+    notifyImages();
+  }));
 
   return Promise.all(waits);
 }
@@ -490,9 +497,20 @@ function openPicker() {
     $("#campList").innerHTML = L.length ? L.map(c => `<button class="camp" data-c="${esc(c.id)}" type="button"><span><b>${esc(c.nome)}</b><br><small class="muted">${(c.membros || []).length} na mesa</small></span><span class="tag ${c.mestre === me.uid ? "gm" : ""}">${c.mestre === me.uid ? "Mestre" : "Jogador"}</span></button>`).join("")
       : '<p class="muted">Você ainda não está em nenhuma campanha. Crie uma ou entre com o convite do mestre.</p>';
     document.querySelectorAll(".camp").forEach(b => b.onclick = () => enterCamp(b.dataset.c));
+    L.filter(c => c.banner).forEach(c => pickerBanner(c));
   }, err => { console.error(err); $("#campList").innerHTML = '<p class="err">Não foi possível ler as campanhas. Confira se as regras do Firestore foram publicadas.</p>'; });
 }
 
+const bannerCache = {};
+async function pickerBanner(c) {
+  const key = c.id + "/" + c.banner;
+  if (!(key in bannerCache)) {
+    bannerCache[key] = null;
+    try { const s = await getDoc(doc(db, "campanhas", c.id, "imagens", c.banner)); bannerCache[key] = s.exists() ? s.data().data : null; } catch (e) { }
+  }
+  const el = document.querySelector(`.camp[data-c="${CSS.escape(c.id)}"]`), u = bannerCache[key];
+  if (el && u) { el.classList.add("bn"); el.style.backgroundImage = `url('${u}')`; }
+}
 $("#createForm").onsubmit = async ev => {
   ev.preventDefault();
   const nome = $("#cfName").value.trim(); if (!nome) return;
@@ -535,7 +553,7 @@ async function leaveCamp() {
   for (const k in channels) delete channels[k];
   resetFrames();
   [K.fichas, K.ameacas, K.modulos].forEach(lsDel);
-  revealed = {}; party = []; camp = null; isGM = false;
+  revealed = {}; party = []; images = {}; camp = null; isGM = false;
   document.body.classList.remove("is-gm");
 }
 
@@ -579,6 +597,86 @@ async function enterCamp(cid, quiet) {
 $("#campBtn").onclick = async () => { await leaveCamp(); lsDel(K.camp); openPicker(); };
 
 /* =====================================================================
+   IMAGENS
+   Guardadas comprimidas (JPEG) direto no Firestore, em campanhas/{id}/imagens.
+   Assim não precisa do Firebase Storage, que exige o plano pago.
+   ===================================================================== */
+const IMG = { retrato: [600, 750], item: [320, 320], banner: [1600, 640] };
+const MAX_CHARS = 700000; // bem abaixo do limite de 1 MB por documento
+function notifyImages() {
+  document.querySelectorAll(".view iframe").forEach(f => { try { f.contentWindow && f.contentWindow.fhHydrate && f.contentWindow.fhHydrate(); } catch (e) { } });
+  const v = curView();
+  if (v === "inicio") renderHome();
+  if (v === "mesa") renderMesa();
+}
+function loadImage(file) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), im = new Image();
+    im.onload = () => { URL.revokeObjectURL(url); res(im); };
+    im.onerror = () => { URL.revokeObjectURL(url); rej(new Error("imagem inválida")); };
+    im.src = url;
+  });
+}
+async function compress(file, kind) {
+  const im = await loadImage(file);
+  const [mw, mh] = IMG[kind] || IMG.retrato;
+  let scale = Math.min(1, mw / im.naturalWidth, mh / im.naturalHeight), out = "";
+  for (let tries = 0; tries < 6; tries++) {
+    const w = Math.max(1, Math.round(im.naturalWidth * scale)), h = Math.max(1, Math.round(im.naturalHeight * scale));
+    const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+    const g = cv.getContext("2d"); g.fillStyle = "#1a1517"; g.fillRect(0, 0, w, h); g.drawImage(im, 0, 0, w, h);
+    for (const q of [0.85, 0.75, 0.65, 0.55]) { out = cv.toDataURL("image/jpeg", q); if (out.length <= MAX_CHARS) return out; }
+    scale *= 0.75;
+  }
+  return out;
+}
+function pickFile() {
+  return new Promise(res => {
+    const inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*";
+    inp.style.display = "none"; document.body.appendChild(inp);
+    let done = false; const fin = v => { if (done) return; done = true; inp.remove(); res(v); };
+    inp.onchange = () => fin(inp.files && inp.files[0] || null);
+    addEventListener("focus", () => setTimeout(() => { if (!inp.files || !inp.files.length) fin(null); }, 1500), { once: true });
+    inp.click();
+  });
+}
+async function uploadImage(kind) {
+  if (!camp) return null;
+  const file = await pickFile(); if (!file) return null;
+  if (!/^image\//.test(file.type) && !/\.(jpe?g|png|webp|gif|heic|heif|bmp)$/i.test(file.name)) { toast("Escolha um arquivo de imagem.", true); return null; }
+  toast("Enviando imagem…");
+  let data;
+  try { data = await compress(file, kind); } catch (e) { toast("Não foi possível ler essa imagem. Tente JPG ou PNG.", true); return null; }
+  const ref = doc(collection(db, "campanhas", camp.id, "imagens"));
+  images[ref.id] = data;
+  let ok = true;
+  await track(setDoc(ref, { data, dono: me.uid, tipo: kind, criada: serverTimestamp() }).catch(e => { ok = false; throw e; }), "a imagem");
+  if (!ok) { delete images[ref.id]; return null; }
+  toast("Imagem salva.");
+  return ref.id;
+}
+function dropImage(id) {
+  if (!id || !camp) return;
+  deleteDoc(doc(db, "campanhas", camp.id, "imagens", id)).catch(() => { }); // se não for sua, fica (sem problema)
+}
+// Abre a imagem atual (trocar/remover) ou, se não houver, o seletor de arquivo.
+// Resolve com {id}, {removed:true} ou null.
+function imgEdit(cur, kind) {
+  if (!cur || !images[cur]) return uploadImage(kind).then(id => id ? { id } : null);
+  return new Promise(res => {
+    const box = $("#imgBox"); $("#imgBig").src = images[cur]; box.hidden = false;
+    const close = v => { box.hidden = true; $("#imgSwap").onclick = $("#imgDel").onclick = $("#imgClose").onclick = box.onclick = null; res(v); };
+    $("#imgClose").onclick = () => close(null);
+    box.onclick = e => { if (e.target === box) close(null); };
+    $("#imgDel").onclick = () => { dropImage(cur); close({ removed: true }); };
+    $("#imgSwap").onclick = async () => { const id = await uploadImage(kind); if (id) { dropImage(cur); close({ id }); } };
+    $("#imgClose").focus();
+  });
+}
+addEventListener("keydown", e => { if (e.key === "Escape" && !$("#imgBox").hidden) $("#imgClose").click(); });
+window.FH = { url: id => images[id] || null, edit: (cur, kind) => imgEdit(cur, kind) };
+
+/* =====================================================================
    INÍCIO
    ===================================================================== */
 const SUIT = {
@@ -602,8 +700,10 @@ function renderHome() {
     card("minigames", "Q", "d", "♦", 1, "Mini-games", "Testes de perícia como desafios rápidos: torre, fechadura, vinte e um e mais.", "Abrir mini-games"),
     card("regras", "J", "c", "♣", 0, "Livro de Regras", "O Full House completo, para consultar durante a sessão.", "Abrir regras")
   ];
+  const bn = camp.banner && images[camp.banner];
   $("#homePage").innerHTML = `<div class="inner">
-    <h1>${esc(camp.nome)}</h1>
+    ${bn ? `<div class="hero" style="background-image:url('${bn}')"><div class="ht"><h1>${esc(camp.nome)}</h1></div></div>` : `<h1>${esc(camp.nome)}</h1>`}
+    ${!bn && isGM ? `<a class="link add-banner" href="#mesa">+ Adicionar um banner à campanha</a>` : ""}
     <p class="lead">${isGM ? "Você é o mestre desta mesa." : "Mestre: " + esc((camp.nomes || {})[camp.mestre] || "—") + "."} Tudo o que você muda é salvo na sua conta e aparece em qualquer aparelho.</p>
     <div class="cards">${cards.join("")}</div>
     <div class="note"><h3>Trazendo dados da versão antiga</h3>
@@ -712,6 +812,10 @@ function renderMesa() {
   const members = (camp.membros || []).slice().sort((a, b) => (b === camp.mestre) - (a === camp.mestre));
   const fichasDe = uid => party.filter(f => f.dono === uid).map(f => f.nome || "Sem nome");
   $("#mesaPage").innerHTML = `<div class="inner"><h1>Campanha</h1><p class="lead">Quem está na mesa, convites e configurações.</p>
+    ${isGM ? `<div class="sect"><h2>Banner</h2>
+      <div class="banner-prev ${camp.banner && images[camp.banner] ? "has" : ""}" ${camp.banner && images[camp.banner] ? `style="background-image:url('${images[camp.banner]}')"` : ""}>${camp.banner && images[camp.banner] ? "" : "Sem banner"}</div>
+      <p class="muted small">Aparece no início da campanha e na lista de campanhas. Imagens largas (paisagem) ficam melhores.</p>
+      <div class="btnrow"><button class="btn small" id="bnSet" type="button">${camp.banner ? "Trocar banner" : "Enviar banner"}</button>${camp.banner ? '<button class="btn small danger" id="bnDel" type="button">Remover</button>' : ""}</div></div>` : ""}
     ${isGM ? `<div class="sect"><h2>Nome</h2><div class="invite"><input id="mName" value="${esc(camp.nome)}" maxlength="60" aria-label="Nome da campanha"><button class="btn" id="mNameSave" type="button">Salvar</button></div></div>` : ""}
     ${isGM ? `<div class="sect"><h2>Convidar jogadores</h2>
       ${camp.convite ? `<p class="muted small">Mande este link. Quem abrir e entrar com uma conta vira jogador desta campanha.</p>
@@ -720,8 +824,8 @@ function renderMesa() {
       <div class="btnrow"><button class="btn small" id="invNew" type="button">Gerar link novo</button>${camp.convite ? '<button class="btn small ghost" id="invOff" type="button">Desativar convites</button>' : ""}</div>
       <p class="muted small">Gerar um link novo faz o antigo parar de funcionar. Quem já entrou continua na mesa.</p></div>` : ""}
     <div class="sect"><h2>Na mesa</h2><ul class="mlist">${members.map(uid => {
-      const fs = fichasDe(uid);
-      return `<li><span class="who"><b>${esc(nomes[uid] || "Jogador")}${uid === me.uid ? " (você)" : ""}</b><small>${uid === camp.mestre ? "Mestre" : "Jogador"}${fs.length ? " · " + fs.map(esc).join(", ") : ""}</small></span>
+      const fs = fichasDe(uid), avs = party.filter(f => f.dono === uid && f.retrato && images[f.retrato]);
+      return `<li><span class="who"><b>${esc(nomes[uid] || "Jogador")}${uid === me.uid ? " (você)" : ""}</b><small>${uid === camp.mestre ? "Mestre" : "Jogador"}${fs.length ? " · " + fs.map(esc).join(", ") : ""}</small>${avs.length ? `<span class="avs">${avs.map(f => `<img class="av" src="${images[f.retrato]}" alt="${esc(f.nome || "")}" title="${esc(f.nome || "")}">`).join("")}</span>` : ""}</span>
       ${isGM && uid !== camp.mestre ? `<button class="btn small danger" data-rm="${esc(uid)}" type="button">Remover</button>` : ""}</li>`;
     }).join("")}</ul></div>
     <div class="sect"><h2>Sua conta</h2><p class="muted small">${esc(me.nome)}${me.email ? " · " + esc(me.email) : ""}</p>
@@ -729,6 +833,13 @@ function renderMesa() {
       ${isGM ? '<button class="btn small danger" id="mDelete" type="button">Apagar campanha</button>' : '<button class="btn small danger" id="mLeave" type="button">Sair da campanha</button>'}</div></div>
   </div>`;
   const cref = doc(db, "campanhas", camp.id), on = (id, fn) => { const el = $("#" + id); if (el) el.onclick = fn; };
+  on("bnSet", async () => {
+    const id = await uploadImage("banner"); if (!id) return;
+    const old = camp.banner;
+    await track(updateDoc(cref, { banner: id }), "o banner");
+    if (old) dropImage(old);
+  });
+  on("bnDel", async () => { const old = camp.banner; await track(updateDoc(cref, { banner: deleteField() }), "o banner"); dropImage(old); });
   on("mNameSave", () => { const n = $("#mName").value.trim(); if (n) track(updateDoc(cref, { nome: n }), "o nome").then(() => toast("Nome salvo.")); });
   on("invCopy", async () => { try { await navigator.clipboard.writeText(link); toast("Link copiado."); } catch (e) { $("#invLink").select(); toast("Selecione e copie o link."); } });
   on("invShare", () => navigator.share({ title: "Full House — " + camp.nome, text: "Entre na campanha " + camp.nome + " no Full House:", url: link }).catch(() => { }));
@@ -751,7 +862,7 @@ function renderMesa() {
     await leaveCamp(); lsDel(K.camp);
     $("#loadingMsg").textContent = "Apagando a campanha…"; screen("loading");
     try {
-      for (const sub of ["fichas", "bestiario", "revelados", "dados"]) {
+      for (const sub of ["fichas", "bestiario", "revelados", "dados", "imagens"]) {
         const s = await getDocs(collection(db, "campanhas", id, sub));
         for (let i = 0; i < s.docs.length; i += 400) { const b = writeBatch(db); s.docs.slice(i, i + 400).forEach(d => b.delete(d.ref)); await b.commit(); }
       }

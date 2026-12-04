@@ -67,6 +67,16 @@ service cloud.firestore {
         allow write: if master();
       }
 
+      // Imagens (retratos, itens, banner) guardadas comprimidas
+      match /imagens/{iid} {
+        allow read: if member();
+        allow create: if member()
+          && request.resource.data.dono == request.auth.uid
+          && request.resource.data.data is string
+          && request.resource.data.data.size() < 1000000;
+        allow delete: if master() || (member() && resource.data.dono == request.auth.uid);
+      }
+
       // Encontros/combate (só mestre) e módulos (todos leem, mestre edita)
       match /dados/{docId} {
         allow read: if master() || (docId == 'modulos' && member());

@@ -329,6 +329,52 @@ body[data-theme=witcher] .btn.primary,body[data-theme=witcher] .fab{background:l
 <div class="modal" id="modal"><div class="box" id="modalBox"></div></div><button class="modal-x" data-act="closeModal" aria-label="Fechar">✕</button>
 <div class="toast" id="toast"></div>
 
+<style id="fh-img-css">
+html:not(.fh) .fhonly{display:none!important}
+.fhport{float:left;width:88px;height:110px;margin:0 14px 4px 0;border-radius:10px;border:1px dashed rgba(255,255,255,.28);background:rgba(0,0,0,.28);display:flex;flex-direction:column;gap:4px;align-items:center;justify-content:center;overflow:hidden;cursor:pointer;padding:0;color:inherit;font:inherit}
+.fhport img{width:100%;height:100%;object-fit:cover;display:block}
+.fhport.has{border-style:solid;border-color:rgba(255,255,255,.18)}
+.fhport small{font-size:11px;opacity:.75;line-height:1.1}
+.fhport:focus-visible,.fhthumb:focus-visible{outline:2px solid #e0a24a;outline-offset:2px}
+.sheet-head>div:first-child{display:flow-root}
+.fhthumb{flex:0 0 auto;width:40px;height:40px;border-radius:8px;border:1px dashed rgba(255,255,255,.28);background:rgba(0,0,0,.28);padding:0;overflow:hidden;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;color:inherit}
+.fhthumb img{width:100%;height:100%;object-fit:cover;display:block}
+.fhthumb.has{border-style:solid;border-color:rgba(255,255,255,.18)}
+.fhrow{display:flex;align-items:center;gap:14px;margin:6px 0 14px}
+.fhrow .fhport{float:none;margin:0}
+</style>
+<script>
+/* Imagens (versão online): retrato do personagem e imagem de cada item.
+   Só aparece quando a ficha roda dentro do site da Mesa (window.parent.FH). */
+window.FHI=null;
+try{ if(window.parent!==window && window.parent.FH) window.FHI=window.parent.FH }catch(e){}
+if(window.FHI) document.documentElement.classList.add("fh");
+const FH_CAM='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
+function fhImg(id){id=String(id||"").replace(/[^a-zA-Z0-9_-]/g,"");return id?`<img data-fhimg="${id}" alt="">`:""}
+function fhPortrait(c){return `<button type="button" class="fhport fhonly ${c.retrato?"has":""}" data-fhact="retrato" title="Retrato do personagem" aria-label="Retrato do personagem">${c.retrato?fhImg(c.retrato):FH_CAM+"<small>Retrato</small>"}</button>`}
+function fhPortraitRow(c){return `<div class="fhrow fhonly">${fhPortrait(c)}<div><label style="margin:0">Retrato</label><p class="note" style="margin:4px 0 0">Toque no quadro para enviar uma imagem do personagem.</p></div></div>`}
+function fhThumb(i,x){return `<button type="button" class="fhthumb fhonly ${x.img?"has":""}" data-fhact="invImg" data-i="${i}" title="Imagem do item" aria-label="Imagem do item">${x.img?fhImg(x.img):FH_CAM}</button>`}
+function fhHydrate(){
+  if(!window.FHI) return;
+  document.querySelectorAll("img[data-fhimg]").forEach(im=>{const u=window.FHI.url(im.dataset.fhimg); if(u&&im.getAttribute("src")!==u) im.src=u;});
+}
+if(window.FHI){
+  new MutationObserver(fhHydrate).observe(document.documentElement,{childList:true,subtree:true});
+  document.addEventListener("click",async e=>{
+    const t=e.target.closest("[data-fhact]"); if(!t) return;
+    e.preventDefault(); e.stopPropagation();
+    const c=C(); if(!c) return;
+    if(t.dataset.fhact==="retrato"){
+      const r=await window.FHI.edit(c.retrato,"retrato"); if(!r) return;
+      if(r.removed) delete c.retrato; else c.retrato=r.id; commit();
+    }else{
+      const x=(c.inv||[])[+t.dataset.i]; if(!x) return;
+      const r=await window.FHI.edit(x.img,"item"); if(!r) return;
+      if(r.removed) delete x.img; else x.img=r.id; commit();
+    }
+  },true);
+}
+</script>
 <script>
 /* ===================== DADOS DO SISTEMA ===================== */
 const ATTRS = [
@@ -1182,7 +1228,7 @@ function renderCreation(c){
   if(c.finalizado) h+='<div class="panel note">Esta ficha já foi finalizada. Mudanças aqui alteram a base do personagem; para evoluir com XP, use o <b>Modo evolução</b> na aba Ficha.</div>';
   const s=ui.step;
   if(s===0){
-    h+=`<div class="panel"><h2>Conceito</h2>
+    h+=`<div class="panel"><h2>Conceito</h2>${fhPortraitRow(c)}
       <div class="grid2">
         <div><label>Nome do personagem</label><input data-f="nome" value="${esc(c.nome)}" placeholder="Ex.: Lia Moraes"></div>
         <div><label>Jogador</label><input data-f="jogador" value="${esc(c.jogador)}"></div>
@@ -1424,7 +1470,7 @@ function invHtml(c,d){
   const cat=CATALOGOS[c.modulo]||CAT_MODERNO;
   const costOpts=[0,1,2,5,10,20,30];
   const sel=(i,f,opts,v,suf,title)=>`<select data-inv="${i}" data-if="${f}" style="flex:1;width:auto" title="${title}">${(opts.includes(v)?opts:opts.concat([v])).map(o=>`<option value="${o}" ${v===o?"selected":""}>${o}${suf}</option>`).join("")}</select>`;
-  const del=(i,x)=>`<button class="btn small ghost" data-act="invDel" data-i="${i}" style="flex:0 0 auto" ${x.imp?"disabled title='Remova pelo painel de implantes'":""}>✕</button>`;
+  const del=(i,x)=>fhThumb(i,x)+`<button class="btn small ghost" data-act="invDel" data-i="${i}" style="flex:0 0 auto" ${x.imp?"disabled title='Remova pelo painel de implantes'":""}>✕</button>`;
   const armaRow=(x,i)=>`<div class="invrow">
       <div class="inline"><input data-inv="${i}" data-if="nome" value="${esc(x.nome)}" placeholder="Arma" style="flex:3">${del(i,x)}</div>
       <div class="inline" style="margin-top:4px"><input data-inv="${i}" data-if="dano" value="${esc(x.dano||"")}" placeholder="Dano (ex.: 1D6+1)" style="flex:2">${sel(i,"peso",[0,1,2,3,5],+x.peso||0," esp.","Espaços")}${sel(i,"custo",costOpts,+x.custo||0," PC","Custo")}</div>
@@ -1465,7 +1511,7 @@ function renderSheet(c){
   ensureCur(c);
   const d=derived(c), m=MODULES[c.modulo];
   const evoCap=ui.evo?(patOn(c)?(+c.patamar>=2?6:+c.patamar>=1?5:4):(ui.legend?6:5)):0;
-  let h=`<div class="panel"><div class="sheet-head"><div>
+  let h=`<div class="panel"><div class="sheet-head"><div>${fhPortrait(c)}
       <span class="badge">${esc(m.nome)}</span>${patOn(c)?` <span class="badge" title="${esc(PATS[+c.patamar][2])}">${PATS[+c.patamar][0]}</span>`:""}${c.finalizado?"":' <span class="badge" style="background:#555">rascunho</span>'}
       <h2>${esc(c.nome||"Sem nome")}</h2>
       <div class="muted">${esc(c.conceito)}${c.jogador?" · jogador: "+esc(c.jogador):""}${c.aparencia?" · "+esc(c.aparencia):""}</div>

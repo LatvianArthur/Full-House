@@ -17,6 +17,8 @@ Site próprio da mesa do Full House, sem depender do Claude: login, campanhas co
 | Regras | Livro de Regras completo | Livro de Regras completo |
 | Campanha | convites, membros, renomear, apagar | ver o grupo, sair da campanha |
 
+**Imagens:** retrato de cada personagem, imagem de cada item do inventário e banner da campanha. As imagens são comprimidas no próprio aparelho e guardadas no Firestore, então não precisam do Firebase Storage (que exige plano pago).
+
 Tudo é salvo na conta e sincroniza entre aparelhos. Quando outra pessoa muda algo que está aberto na sua tela, aparece uma faixa "Recarregar".
 
 ---
@@ -71,10 +73,15 @@ As fichas, ameaças e módulos antigos ficaram salvos no navegador onde você us
 
 Comece pelos **Módulos** (se tiver módulos próprios), depois Fichas e Ameaças.
 
+## Atualizando para a versão com imagens
+1. Suba os arquivos novos no GitHub (substituindo os antigos).
+2. **Publique as regras de novo:** cole o `firestore.rules` novo em Firestore → Regras → Publicar. Sem isso, o envio de imagens dá "sem permissão".
+
 ## Bom saber
 - **Uma aba por vez:** no mesmo navegador, use o site em uma aba só. Se abrir outra, ela pede para "Usar nesta aba".
 - **Sem internet:** dá para continuar usando; o que mudar é enviado quando a conexão voltar.
 - **Convite vazou?** Na aba Campanha, "Gerar link novo" invalida o antigo. Quem já entrou continua.
+- **Imagens:** retratos ficam em até 600×750, itens em 320×320 e o banner em 1600×640. Cada imagem pesa uns 30–200 KB. Para o espaço grátis do Firestore (1 GB), dá para milhares delas.
 - **Limites grátis do Firebase:** 50 mil leituras e 20 mil gravações por dia — sobra muito para uma mesa de amigos.
 - **Atualizar o site:** troque os arquivos no repositório (Upload files de novo). O `firebase-config.js` precisa continuar com suas chaves.
 
