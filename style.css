@@ -148,6 +148,17 @@ details.gmx summary{cursor:pointer;color:var(--gold);font-size:14px;min-height:3
 .toast.on{opacity:1;transform:translateX(-50%)}
 .toast.bad{border-color:var(--red)}
 
+/* ---- fichas do grupo ---- */
+.party{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin-top:6px}
+.pc{display:flex;align-items:center;gap:12px;text-align:left;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:8px 12px 8px 8px;min-height:64px;color:var(--ink);font:inherit}
+button.pc{cursor:pointer}button.pc:hover{border-color:var(--gold)}
+button.pc:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.pc img,.pc-ph{width:44px;height:54px;border-radius:8px;object-fit:cover;flex:none;border:1px solid var(--line)}
+.pc-ph{display:flex;align-items:center;justify-content:center;font-family:Cinzel,serif;font-size:20px;color:var(--gold);background:#120f10}
+.pc-t{display:flex;flex-direction:column;min-width:0}
+.pc-t b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pc-t small{color:var(--muted);font-size:13px}
+
 /* ---- imagens ---- */
 .imgbox{max-width:min(720px,100%);width:100%;text-align:center}
 .imgbox img{max-width:100%;max-height:70vh;border-radius:14px;border:1px solid var(--line);display:block;margin:0 auto;background:var(--panel)}

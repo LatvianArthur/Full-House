@@ -297,6 +297,7 @@ function makeChannels() {
   unsubs.push(onSnapshot(collection(db, "campanhas", cid, "fichas"), snap => {
     party = snap.docs.map(d => ({ id: d.id, nome: d.data().nome, dono: d.data().dono, donoNome: d.data().donoNome, retrato: (parse(d.data().json, {}) || {}).retrato || null }));
     if (curView() === "mesa") renderMesa();
+    if (curView() === "inicio") renderHome();
   }, err => console.error(err)));
 
   // Imagens da campanha (retratos, itens, banner)
@@ -312,12 +313,15 @@ function flushAll() { return Promise.all([...Object.values(channels).map(c => c.
 addEventListener("pagehide", () => flushAll());
 document.addEventListener("visibilitychange", () => { if (document.hidden) flushAll(); });
 
-// gravações das ferramentas (iframes) chegam aqui
-addEventListener("storage", e => {
-  if (dormant || e.storageArea !== localStorage || !e.key) return;
-  const ch = channels[e.key]; if (ch) ch.onLocal(e.newValue);
-  if (e.key === K.mini) queueMini(e.newValue);
-});
+// gravações das ferramentas (iframes) chegam aqui: pela ponte (fh-bridge.js)
+// e, como reserva, pelo evento "storage". Repetições não geram envio duplicado.
+function onToolWrite(key, val) {
+  if (dormant || !key) return;
+  const ch = channels[key]; if (ch) ch.onLocal(val);
+  if (key === K.mini && val !== lastMini) { lastMini = val; queueMini(val); }
+}
+let lastMini = null;
+addEventListener("storage", e => { if (e.storageArea === localStorage) onToolWrite(e.key, e.newValue); });
 
 /* ---- mini-games: estado pessoal em users/{uid} ---- */
 function queueMini(v) { if (!me) return; miniPending = v; syncState(); clearTimeout(miniT); miniT = setTimeout(flushMini, 1200); }
@@ -674,7 +678,29 @@ function imgEdit(cur, kind) {
   });
 }
 addEventListener("keydown", e => { if (e.key === "Escape" && !$("#imgBox").hidden) $("#imgClose").click(); });
-window.FH = { url: id => images[id] || null, edit: (cur, kind) => imgEdit(cur, kind) };
+window.FH = { url: id => images[id] || null, edit: (cur, kind) => imgEdit(cur, kind), local: (k, v) => onToolWrite(k, v) };
+
+/* ---- abrir uma ficha específica (mestre abrindo a ficha de um jogador) ---- */
+async function openFicha(id) {
+  await flushAll();
+  const ch = channels[K.fichas]; if (ch) ch.write();
+  const o = parse(lsGet(K.fichas), null);
+  if (o && (o.chars || []).some(c => c.id === id)) { o.current = id; lsSet(K.fichas, JSON.stringify(o)); lsSet("fullhouse.atual." + camp.id, id); if (ch) ch.markSeen(); }
+  else { toast("Essa ficha ainda não chegou. Tente de novo em instantes.", true); return; }
+  const f = frameOf("fichas"); if (f) { f.removeAttribute("src"); f.dataset.loaded = "0"; }
+  if (location.hash === "#fichas") show(); else location.hash = "#fichas";
+}
+function partyCards(list) {
+  return `<div class="party">${list.map(f => {
+    const img = f.retrato && images[f.retrato];
+    const canOpen = isGM || f.dono === me.uid;
+    return `<${canOpen ? `button type="button" data-open="${esc(f.id)}"` : "div"} class="pc">
+      ${img ? `<img src="${img}" alt="">` : `<span class="pc-ph" aria-hidden="true">${esc((f.nome || "?").trim().charAt(0).toUpperCase() || "?")}</span>`}
+      <span class="pc-t"><b>${esc(f.nome || "Sem nome")}</b><small>${f.dono === camp.mestre ? "Mestre" : esc(f.donoNome || "Jogador")}</small></span>
+    </${canOpen ? "button" : "div"}>`;
+  }).join("")}</div>`;
+}
+function bindParty(root) { root.querySelectorAll("[data-open]").forEach(b => b.onclick = () => openFicha(b.dataset.open)); }
 
 /* =====================================================================
    INÍCIO
@@ -706,11 +732,13 @@ function renderHome() {
     ${!bn && isGM ? `<a class="link add-banner" href="#mesa">+ Adicionar um banner à campanha</a>` : ""}
     <p class="lead">${isGM ? "Você é o mestre desta mesa." : "Mestre: " + esc((camp.nomes || {})[camp.mestre] || "—") + "."} Tudo o que você muda é salvo na sua conta e aparece em qualquer aparelho.</p>
     <div class="cards">${cards.join("")}</div>
+    ${isGM ? `<div class="note"><h3>Personagens da mesa</h3>${party.length ? partyCards(party) : '<p>Nenhuma ficha salva ainda. Quando os jogadores criarem as fichas deles pelo site, elas aparecem aqui.</p>'}</div>` : ""}
     <div class="note"><h3>Trazendo dados da versão antiga</h3>
       <ol><li>Abra a Mesa antiga no Claude, entre na ferramenta (Fichas, Ameaças ou Módulos) e use <b>Exportar</b>.</li>
       <li>Aqui, abra a mesma ferramenta e use <b>Importar</b>, colando o texto.</li>
       <li>Pronto: os dados passam a ser salvos nesta campanha.</li></ol></div>
   </div>`;
+  bindParty($("#homePage"));
 }
 
 /* =====================================================================
@@ -828,10 +856,12 @@ function renderMesa() {
       return `<li><span class="who"><b>${esc(nomes[uid] || "Jogador")}${uid === me.uid ? " (você)" : ""}</b><small>${uid === camp.mestre ? "Mestre" : "Jogador"}${fs.length ? " · " + fs.map(esc).join(", ") : ""}</small>${avs.length ? `<span class="avs">${avs.map(f => `<img class="av" src="${images[f.retrato]}" alt="${esc(f.nome || "")}" title="${esc(f.nome || "")}">`).join("")}</span>` : ""}</span>
       ${isGM && uid !== camp.mestre ? `<button class="btn small danger" data-rm="${esc(uid)}" type="button">Remover</button>` : ""}</li>`;
     }).join("")}</ul></div>
+    <div class="sect"><h2>Fichas do grupo</h2>${party.length ? partyCards(party) + `<p class="muted small" style="margin-top:10px">${isGM ? "Toque numa ficha para abrir. As mudanças dos jogadores chegam sozinhas." : "Você abre e edita só as suas fichas."}</p>` : '<p class="muted small">Nenhuma ficha salva ainda.</p>'}</div>
     <div class="sect"><h2>Sua conta</h2><p class="muted small">${esc(me.nome)}${me.email ? " · " + esc(me.email) : ""}</p>
       <div class="btnrow"><button class="btn small" id="mSwitch" type="button">Trocar de campanha</button><button class="btn small ghost" id="mLogout" type="button">Sair da conta</button>
       ${isGM ? '<button class="btn small danger" id="mDelete" type="button">Apagar campanha</button>' : '<button class="btn small danger" id="mLeave" type="button">Sair da campanha</button>'}</div></div>
   </div>`;
+  bindParty($("#mesaPage"));
   const cref = doc(db, "campanhas", camp.id), on = (id, fn) => { const el = $("#" + id); if (el) el.onclick = fn; };
   on("bnSet", async () => {
     const id = await uploadImage("banner"); if (!id) return;
