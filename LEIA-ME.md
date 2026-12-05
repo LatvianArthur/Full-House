@@ -12,6 +12,7 @@ Site próprio da mesa do Full House, sem depender do Claude: login, campanhas co
 | Fichas | vê e edita as fichas de todo o grupo | cria e edita as próprias fichas |
 | Ameaças | inimigos, encontros, rastreador de combate | — (escondido) |
 | Bestiário | escolhe o que revelar e escreve notas para o grupo | vê só o que o mestre revelou |
+| Combate | conduz em Ameaças → Combate; as cartas dos jogadores entram sozinhas | entra com a própria ficha e compra a própria carta a cada rodada; vê a ordem e é avisado na sua vez |
 | Mini-games | ✔ | ✔ |
 | Módulos | cria os cenários | usa os módulos nas fichas |
 | Regras | Livro de Regras completo | Livro de Regras completo |
@@ -73,9 +74,11 @@ As fichas, ameaças e módulos antigos ficaram salvos no navegador onde você us
 
 Comece pelos **Módulos** (se tiver módulos próprios), depois Fichas e Ameaças.
 
-## Atualizando para a versão com imagens
+## Atualizando para versões novas (imagens, combate)
 1. Suba os arquivos novos no GitHub (substituindo os antigos).
-2. **Publique as regras de novo:** cole o `firestore.rules` novo em Firestore → Regras → Publicar. Sem isso, o envio de imagens dá "sem permissão".
+2. **Publique as regras de novo:** cole o `firestore.rules` novo em Firestore → Regras → Publicar. Sem isso, imagens e cartas de Iniciativa dão "sem permissão".
+
+**Combate:** dentro do site, ao iniciar um combate, a ferramenta não cria mais os PJs genéricos ("PJ 1", "PJ 2"). Cada jogador entra pela aba **Combate**, escolhe a ficha e compra a carta (ou escolhe a carta que tirou de um baralho de verdade). A cada nova rodada, cada um compra de novo. O número de PJs do encontro continua valendo para calcular os turnos dos chefes.
 
 ## Bom saber
 - **Uma aba por vez:** no mesmo navegador, use o site em uma aba só. Se abrir outra, ela pede para "Usar nesta aba".

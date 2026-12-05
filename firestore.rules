@@ -77,6 +77,18 @@ service cloud.firestore {
         allow delete: if master() || (member() && resource.data.dono == request.auth.uid);
       }
 
+      // Combate: estado público (escrito pelo mestre) e a carta de cada jogador
+      match /combate/{docId} {
+        allow read: if member();
+        allow write: if master();
+      }
+      match /iniciativa/{fid} {
+        allow read: if member();
+        allow create: if member() && request.resource.data.dono == request.auth.uid;
+        allow update: if member() && resource.data.dono == request.auth.uid && request.resource.data.dono == request.auth.uid;
+        allow delete: if master() || (member() && resource.data.dono == request.auth.uid);
+      }
+
       // Encontros/combate (só mestre) e módulos (todos leem, mestre edita)
       match /dados/{docId} {
         allow read: if master() || (docId == 'modulos' && member());

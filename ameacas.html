@@ -284,6 +284,37 @@ body[data-theme=witcher] .btn.primary,body[data-theme=witcher] .fab{background:l
 <div class="modal" id="modal"><div class="box" id="modalBox"></div></div><button class="modal-x" data-act="closeModal" aria-label="Fechar">✕</button>
 <div class="toast" id="toast"></div>
 
+<style id="fh-combat-css">
+.fhpj{display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px solid var(--line)}
+.fhpj:first-of-type{border-top:0}
+.fhpj img,.fhpj .ph{width:36px;height:44px;border-radius:7px;object-fit:cover;flex:none;border:1px solid var(--line);background:var(--panel2);display:flex;align-items:center;justify-content:center}
+.fhpj .nm{flex:1;min-width:0}
+.fhpj .nm small{display:block;color:var(--muted);font-size:12px}
+.fhwait{color:var(--accent2);font-size:12px}
+</style>
+<script>
+/* Combate com os jogadores (versão online): cada jogador entra pelo site com a
+   própria ficha e compra a própria carta de Iniciativa. */
+let FHC=null; try{ if(window.parent!==window && window.parent.FH) FHC=window.parent.FH }catch(e){}
+function fhFichas(){try{return (JSON.parse(localStorage.getItem("sistemaModular.fichas.v1"))||{}).chars||[]}catch(e){return []}}
+function fhPlayersPanel(c){
+  if(!FHC) return "";
+  const linked=c.pjs.map((p,i)=>[p,i]).filter(([p])=>p.ficha), F=fhFichas();
+  const e=(s)=>String(s??"").replace(/[&<>"]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m]));
+  const rows=linked.map(([p,i])=>{
+    const f=F.find(x=>x.id===p.ficha)||{}, cur=f.cur||{}, img=f.retrato&&FHC.url(f.retrato);
+    const has=c.init.some(it=>it.ref==="p:"+i);
+    return `<div class="fhpj">${img?`<img src="${img}" alt="">`:`<span class="ph">${e((p.nome||"?").charAt(0))}</span>`}
+      <div class="nm"><b>${e(f.nome||p.nome)}</b><small>${cur.vida!=null?"Vida "+e(cur.vida):""}${cur.dor!=null?" · Dor "+e(cur.dor):""}${p.donoNome?" · "+e(p.donoNome):""}</small>${has?"":'<span class="fhwait">aguardando a carta desta rodada</span>'}</div>
+      <button class="btn small" data-fhficha="${e(p.ficha)}" type="button">Ficha</button></div>`;
+  }).join("");
+  return `<div class="panel"><h2>Jogadores</h2>${rows||'<p class="note">Nenhum jogador entrou ainda. Eles entram pela aba <b>Combate</b> do site, escolhendo a ficha e comprando a carta.</p>'}
+    <p class="note">Cada jogador compra a própria carta a cada rodada. ${c.nPJ?`Chefes contam ${c.nPJ} PJ${c.nPJ>1?"s":""} (do encontro).`:""}</p></div>`;
+}
+window.fhReload=function(){try{load();render()}catch(e){console.error(e)}};
+window.fhRender=function(){try{if(ui.tab==="combate")render()}catch(e){}};
+document.addEventListener("click",e=>{const b=e.target.closest("[data-fhficha]");if(!b||!FHC)return;e.preventDefault();e.stopPropagation();FHC.openFicha(b.dataset.fhficha)},true);
+</script>
 <script>
 /* ===================== DADOS DO SISTEMA ===================== */
 const ATTRS=[["FOR","Força"],["CON","Constituição"],["AGI","Agilidade"],["TAM","Tamanho"],["CRE","Crédito"],["INT","Inteligência"],["POD","Poder"]];
@@ -753,8 +784,8 @@ function startCombat(){
   const nPJ=Math.max(1,+e.pjs||1);
   e.itens.forEach(it=>{const t=T(it.tid);if(!t)return;for(let k=0;k<it.qtd;k++){const d=der(t);const vMax=d.vida+(isChefeT(t)&&!t.vidaOv?10*(nPJ-1):0);units.push({uid:uid(),t:clone(t),nome:t.nome+(it.qtd>1?" "+(k+1):""),vida:vMax,vMax,dor:0,acoes:d.acoes,sorte:t.sorte,pm:t.pm,status:"",out:false,dorIg:false})}});
   const n=Math.max(1,e.pjs),names=(e.nomes||"").split(",").map(s=>s.trim()).filter(Boolean);
-  const pjs=[];for(let i=0;i<n;i++)pjs.push({nome:names[i]||"PJ "+(i+1)});
-  store.combat={enc:e.nome,round:0,units,pjs,init:[],turn:-1,log:[]};
+  const pjs=[];if(!FHC)for(let i=0;i<n;i++)pjs.push({nome:names[i]||"PJ "+(i+1)});
+  store.combat={id:uid(),enc:e.nome,round:0,units,pjs,nPJ:nPJ,init:[],turn:-1,log:[]};
   newRound();ui.tab="combate";
 }
 function drawDeck(){const V=["A","K","Q","J","10","9","8","7","6","5","4","3","2"],S=["♠","♥","♦","♣"];const d=[];V.forEach(v=>S.forEach(s=>d.push({v,s,rank:V.indexOf(v)*4+S.indexOf(s)})));return d.sort(()=>Math.random()-.5)}
@@ -764,12 +795,12 @@ function newRound(){
   const seen={};
   c.units.forEach(u=>{u.acoes=der(u.t).acoes;u.dorIg=false;});
   c.units.forEach(u=>{if(u.out)return;const lv=u.t.nivel;
-    if(lv==="chefe"){const nP=Math.max(1,c.pjs.length), nt=2+Math.ceil(Math.max(0,nP-2)/2), mx=Math.ceil(der(u.t).acoes/2); for(let k=1;k<=nt;k++) init.push({label:`${u.nome} (turno ${k} de ${nt} · até ${mx} ações)`,card:deck.pop(),ref:"u:"+u.uid,npc:true});return}
+    if(lv==="chefe"){const nP=Math.max(1,c.nPJ||c.pjs.length), nt=2+Math.ceil(Math.max(0,nP-2)/2), mx=Math.ceil(der(u.t).acoes/2); for(let k=1;k<=nt;k++) init.push({label:`${u.nome} (turno ${k} de ${nt} · até ${mx} ações)`,card:deck.pop(),ref:"u:"+u.uid,npc:true});return}
     const grouped=lv!=="elite"&&count[u.t.id]>1;
     if(grouped){if(seen[u.t.id])return;seen[u.t.id]=1;init.push({label:u.t.nome+" (grupo)",card:deck.pop(),ref:"g:"+u.t.id,npc:true});return}
     init.push({label:u.nome,card:deck.pop(),ref:"u:"+u.uid,npc:true});
   });
-  c.pjs.forEach((p,i)=>init.push({label:p.nome,card:deck.pop(),ref:"p:"+i,npc:false}));
+  c.pjs.forEach((p,i)=>{if(p.ficha)return;init.push({label:p.nome,card:deck.pop(),ref:"p:"+i,npc:false})});
   init.sort((a,b)=>a.card.rank-b.card.rank);
   c.init=init;c.turn=-1;logc(`— Rodada ${c.round}: cartas compradas —`);
 }
@@ -794,6 +825,7 @@ function renderCombat(){
     <div class="bar"><button class="btn primary" data-act="nextTurn">Próximo na Iniciativa →</button><button class="btn" data-act="newRound">Nova rodada (novas cartas)</button><button class="btn small ghost" data-act="endCombat">Encerrar</button></div></div></div>
   <div class="layout"><div><div class="panel"><h2>Iniciativa</h2><div class="init">${c.init.map((it,i)=>`<div class="it${i===c.turn?" on":""}">${cardHtml(it.card)}<div style="flex:1"><b>${esc(it.label)}</b>${CARD_BONUS[it.card.v]?`<div class="note">${CARD_BONUS[it.card.v]} (e agir por último) ou agir primeiro</div>`:""}</div>${it.npc?"":'<span class="chip">PJ</span>'}</div>`).join("")}</div>
     <p class="note">Ás age primeiro. Empate: ♠ > ♥ > ♦ > ♣. Grupos iguais compram 1 carta. Chefes compram 2 cartas (+1 a cada 2 PJs além do 2º) e dividem as mesmas ações entre os turnos, no máximo metade por turno.</p></div>
+    ${fhPlayersPanel(c)}
     <div class="panel"><h2>Moral</h2>${Object.values(groups).filter(g=>g.length>1||g[0].t.nivel!=="chefe").map(g=>{const t=g[0].t,up=g.filter(u=>!u.out).length;return `<div class="row"><div class="name"><b>${esc(t.nome)}</b><small class="muted"> ${up}/${g.length} de pé</small></div>${t.semMoral?'<span class="chip">Ignora</span>':`<button class="btn small ${up<=g.length/2?"primary":""}" data-moral="${t.id}">Testar</button>`}</div>`}).join("")||'<p class="note">—</p>'}
     <p class="note">Quando metade do grupo ou o líder cai: Vontade contra DF 5. Falhou, foge ou se rende.</p></div>
     <div class="panel"><h2>Registro</h2><div class="hist" style="border:0;margin:0;padding:0;max-height:300px;overflow:auto">${c.log.map(l=>`<div>${esc(l)}</div>`).join("")}</div></div></div>

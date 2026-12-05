@@ -84,6 +84,9 @@ let revealed = {};        // revelados/{id} -> dados
 let party = [];           // fichas do grupo (só nomes) para a aba Campanha
 let miniPending = null, miniT;
 let images = {};          // imagens/{id} -> dataURL
+let combat = null;        // combate/estado (público)
+let initEntries = {};     // iniciativa/{fichaId} -> carta enviada pelo jogador
+let lastPub = "", lastTurnKey = "";
 const invite = (() => { const p = new URLSearchParams(location.search); const c = p.get("c"), k = p.get("k"); return c && k ? { c, k } : null })();
 
 /* =====================================================================
@@ -212,9 +215,9 @@ function makeChannels() {
     del: id => deleteDoc(C("fichas", id))
   });
   const fq = isGM ? collection(db, "campanhas", cid, "fichas") : query(collection(db, "campanhas", cid, "fichas"), where("dono", "==", me.uid));
-  const pF = listen(fq, snap => fichas.applyRemote(docChanges(snap, d => {
+  const pF = listen(fq, snap => { fichas.applyRemote(docChanges(snap, d => {
     const x = d.data(); return { id: d.id, json: x.json, meta: { dono: x.dono, donoNome: x.donoNome, t: x.atualizada?.toMillis?.() || 0 } };
-  })));
+  })); try { const f = frameOf("ameacas"); f && f.contentWindow && f.contentWindow.fhRender && f.contentWindow.fhRender(); } catch (e) { } });
 
   // MÓDULOS — um mapa no documento dados/modulos
   const modulos = new Channel(K.modulos, {
@@ -300,6 +303,18 @@ function makeChannels() {
     if (curView() === "inicio") renderHome();
   }, err => console.error(err)));
 
+  // Combate: estado público e cartas dos jogadores
+  unsubs.push(onSnapshot(C("combate", "estado"), snap => {
+    if (isGM) return;
+    combat = snap.exists() ? snap.data() : null;
+    combatChanged();
+  }, err => console.error(err)));
+  unsubs.push(onSnapshot(collection(db, "campanhas", cid, "iniciativa"), snap => {
+    snap.docChanges().forEach(ch => { if (ch.type === "removed") delete initEntries[ch.doc.id]; else initEntries[ch.doc.id] = ch.doc.data(); });
+    if (isGM) { mergeInitiative(); publishCombat(); }
+    else combatChanged();
+  }, err => console.error(err)));
+
   // Imagens da campanha (retratos, itens, banner)
   waits.push(listen(collection(db, "campanhas", cid, "imagens"), snap => {
     snap.docChanges().forEach(ch => { if (ch.type === "removed") delete images[ch.doc.id]; else images[ch.doc.id] = ch.doc.data().data; });
@@ -318,6 +333,7 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) flush
 function onToolWrite(key, val) {
   if (dormant || !key) return;
   const ch = channels[key]; if (ch) ch.onLocal(val);
+  if (key === K.ameacas && isGM) { mergeInitiative(); publishCombat(); }
   if (key === K.mini && val !== lastMini) { lastMini = val; queueMini(val); }
 }
 let lastMini = null;
@@ -334,7 +350,7 @@ function flushMini() {
 /* =====================================================================
    NAVEGAÇÃO E IFRAMES
    ===================================================================== */
-const VIEWS = ["inicio", "fichas", "ameacas", "bestiario", "minigames", "modulos", "regras", "mesa"];
+const VIEWS = ["inicio", "fichas", "ameacas", "bestiario", "combate", "minigames", "modulos", "regras", "mesa"];
 const GM_ONLY = ["ameacas", "modulos"];
 const frameOf = v => document.querySelector("#v-" + v + " iframe");
 const curView = () => document.querySelector(".view.on")?.id.slice(2);
@@ -392,6 +408,7 @@ function show() {
   lsSet(K.view, v);
   if (v === "inicio") renderHome();
   if (v === "bestiario") renderBestiario();
+  if (v === "combate") renderCombate();
   if (v === "mesa") renderMesa();
   refreshStale();
 }
@@ -557,7 +574,7 @@ async function leaveCamp() {
   for (const k in channels) delete channels[k];
   resetFrames();
   [K.fichas, K.ameacas, K.modulos].forEach(lsDel);
-  revealed = {}; party = []; images = {}; camp = null; isGM = false;
+  revealed = {}; party = []; images = {}; combat = null; initEntries = {}; lastPub = ""; lastTurnKey = ""; camp = null; isGM = false; $("#navComb").classList.remove("live");
   document.body.classList.remove("is-gm");
 }
 
@@ -594,11 +611,144 @@ async function enterCamp(cid, quiet) {
   await makeChannels();
   if (!camp) return false;
   for (const c of Object.values(channels)) { c.ready = true; c.write(); c.markSeen(); }
+  if (isGM) { mergeInitiative(); publishCombat(); }
   resetFrames();
   screen("app"); syncState(); show();
   return true;
 }
 $("#campBtn").onclick = async () => { await leaveCamp(); lsDel(K.camp); openPicker(); };
+
+/* =====================================================================
+   COMBATE COM OS JOGADORES
+   O mestre conduz o combate na ferramenta de Ameaças. O site publica um resumo
+   (ordem de Iniciativa, rodada, vez) em combate/estado, e cada jogador envia a
+   própria carta em iniciativa/{fichaId}. As cartas entram no combate do mestre.
+   ===================================================================== */
+const CV = ["A", "K", "Q", "J", "10", "9", "8", "7", "6", "5", "4", "3", "2"], CS = ["♠", "♥", "♦", "♣"];
+const cardOf = (v, s) => ({ v, s, rank: CV.indexOf(v) * 4 + CS.indexOf(s) });
+const cardFace = (cd, big) => cd ? `<span class="cardf ${"♥♦".includes(cd.s) ? "red" : ""} ${big ? "big" : ""}">${esc(cd.v)}${esc(cd.s)}</span>` : "";
+
+function gmCombat() { const st = parse(lsGet(K.ameacas), null); return st && st.combat ? { st, c: st.combat } : null; }
+
+function mergeInitiative() {
+  const ch = channels[K.ameacas]; if (!isGM || !ch || !ch.ready) return;
+  const g = gmCombat(); if (!g) return;
+  const { st, c } = g; let changed = false;
+  if (!c.id) { c.id = token(); changed = true; } // combate iniciado antes desta versão
+  c.pjs = c.pjs || []; c.log = c.log || [];
+  const fm = channels[K.fichas] ? channels[K.fichas].meta : {};
+  for (const e of Object.values(initEntries)) {
+    if (e.combate !== c.id || !e.fichaId) continue;
+    if (fm[e.fichaId] && fm[e.fichaId].dono !== e.dono) continue;
+    let pi = c.pjs.findIndex(p => p.ficha === e.fichaId);
+    if (pi < 0) { c.pjs.push({ nome: e.nome || "Jogador", ficha: e.fichaId, dono: e.dono, donoNome: e.donoNome || "" }); pi = c.pjs.length - 1; c.log.unshift(`${e.nome} entrou no combate`); changed = true; }
+    else if (e.nome && c.pjs[pi].nome !== e.nome) { c.pjs[pi].nome = e.nome; changed = true; }
+    if (e.round === c.round && e.card && !c.init.some(it => it.ref === "p:" + pi)) {
+      const cur = c.init[c.turn];
+      c.init.push({ label: c.pjs[pi].nome, card: e.card, ref: "p:" + pi, npc: false });
+      c.init.sort((a, b) => a.card.rank - b.card.rank);
+      if (cur) c.turn = c.init.indexOf(cur);
+      c.log.unshift(`${c.pjs[pi].nome} comprou ${e.card.v}${e.card.s}`);
+      changed = true;
+    }
+  }
+  if (!changed) return;
+  c.log = c.log.slice(0, 80);
+  const v = JSON.stringify(st); lsSet(K.ameacas, v); ch.onLocal(v);
+  try { const f = frameOf("ameacas"); if (f && f.dataset.loaded === "1" && f.contentWindow.fhReload) { f.contentWindow.fhReload(); ch.markSeen(); } } catch (e) { }
+}
+
+function publishCombat() {
+  if (!isGM || !camp) return;
+  const g = gmCombat(), c = g && g.c;
+  const pub = c ? {
+    ativo: true, id: c.id || "", enc: c.enc || "", round: c.round || 0, turn: c.turn ?? -1,
+    init: (c.init || []).map(it => { const pj = it.ref && it.ref.startsWith("p:") ? (c.pjs || [])[+it.ref.slice(2)] : null; return { label: it.label, card: it.card, npc: !!it.npc, ficha: pj && pj.ficha || null }; }),
+    esperando: (c.pjs || []).map((p, i) => [p, i]).filter(([p, i]) => p.ficha && !(c.init || []).some(it => it.ref === "p:" + i)).map(([p]) => ({ nome: p.nome, ficha: p.ficha }))
+  } : { ativo: false, id: "" };
+  combat = pub; combatChanged();
+  const key = JSON.stringify(pub); if (key === lastPub) return; lastPub = key;
+  track(setDoc(doc(db, "campanhas", camp.id, "combate", "estado"), Object.assign({}, pub, { at: serverTimestamp() })), "o combate");
+  // cartas de combates que já acabaram
+  Object.entries(initEntries).forEach(([id, e]) => { if (e.combate !== pub.id) { delete initEntries[id]; deleteDoc(doc(db, "campanhas", camp.id, "iniciativa", id)).catch(() => { }); } });
+}
+
+function combatChanged() {
+  $("#navComb").classList.toggle("live", !!(combat && combat.ativo));
+  if (combat && combat.ativo && !isGM) {
+    const it = (combat.init || [])[combat.turn], mine = it && it.ficha && myFichas().some(f => f.id === it.ficha);
+    const key = combat.id + ":" + combat.round + ":" + combat.turn;
+    if (mine && key !== lastTurnKey) toast(`Sua vez: ${it.label}!`);
+    lastTurnKey = key;
+  }
+  if (curView() === "combate") renderCombate();
+}
+function myFichas() {
+  const ch = channels[K.fichas]; if (!ch) return [];
+  return Object.entries(ch.remote).filter(([id]) => !ch.meta[id] || ch.meta[id].dono === me.uid).map(([id, j]) => Object.assign({ id }, parse(j, {}) || {}));
+}
+function fichaImg(fid) { const f = party.find(x => x.id === fid); return f && f.retrato && images[f.retrato] || null; }
+
+async function sendCard(fid, card) {
+  const f = myFichas().find(x => x.id === fid); if (!f || !combat || !combat.ativo) return;
+  const data = { fichaId: fid, dono: me.uid, donoNome: me.nome, nome: f.nome || "Sem nome", combate: combat.id, round: combat.round, card, at: serverTimestamp() };
+  initEntries[fid] = data; renderCombate();
+  await track(setDoc(doc(db, "campanhas", camp.id, "iniciativa", fid), data), "a carta");
+  toast(`${f.nome || "Ficha"}: ${card.v}${card.s}`);
+}
+function drawCard() {
+  const used = new Set((combat.init || []).map(it => it.card && it.card.v + it.card.s));
+  Object.values(initEntries).forEach(e => { if (e.combate === combat.id && e.round === combat.round && e.card) used.add(e.card.v + e.card.s); });
+  const free = []; CV.forEach(v => CS.forEach(s => { if (!used.has(v + s)) free.push(cardOf(v, s)); }));
+  const pool = free.length ? free : CV.flatMap(v => CS.map(s => cardOf(v, s)));
+  const r = crypto.getRandomValues(new Uint32Array(1))[0] % pool.length;
+  return pool[r];
+}
+
+function renderCombate() {
+  const page = $("#combPage");
+  if (!combat || !combat.ativo) {
+    page.innerHTML = `<div class="inner"><h1>Combate</h1><div class="empty">${isGM ? 'Nenhum combate em andamento. Monte um encontro em <a class="gold" href="#ameacas">Ameaças</a> e clique em “Iniciar combate”. Os jogadores entram por esta aba.' : "Nenhum combate agora. Quando o mestre iniciar, ele aparece aqui e você entra com a sua ficha."}</div></div>`;
+    return;
+  }
+  const mineIds = new Set(myFichas().map(f => f.id));
+  const cur = (combat.init || [])[combat.turn];
+  const order = (combat.init || []).map((it, i) => {
+    const img = it.ficha && fichaImg(it.ficha);
+    return `<div class="oi ${i === combat.turn ? "on" : ""} ${it.ficha && mineIds.has(it.ficha) ? "mine" : ""}">${cardFace(it.card)}${it.ficha ? (img ? `<img src="${img}" alt="">` : `<span class="ph">${esc((it.label || "?").charAt(0))}</span>`) : ""}<span class="lab"><b>${esc(it.label)}</b>${it.npc ? "" : "<small>Jogador</small>"}</span>${i === combat.turn ? '<span class="tag gm">Vez</span>' : ""}</div>`;
+  }).join("");
+  const wait = (combat.esperando || []).map(w => esc(w.nome)).join(", ");
+  let mine = "";
+  if (!isGM) {
+    const F = myFichas();
+    mine = `<div class="sect"><h2>Sua iniciativa</h2>${F.length ? F.map(f => {
+      const inOrder = (combat.init || []).find(it => it.ficha === f.id);
+      const e = initEntries[f.id], sent = e && e.combate === combat.id && e.round === combat.round;
+      const img = f.retrato && images[f.retrato];
+      const joined = inOrder || (combat.esperando || []).some(w => w.ficha === f.id);
+      let act;
+      if (inOrder) act = `${cardFace(inOrder.card, true)}<span class="muted small">Você está na ordem desta rodada.</span>`;
+      else if (sent) act = `${cardFace(e.card, true)}<span class="muted small">Carta enviada. Aguardando o mestre…</span>`;
+      else act = `<button class="btn primary" data-draw="${esc(f.id)}" type="button">${joined ? "Comprar carta da rodada " + combat.round : "Entrar no combate e comprar carta"}</button>
+        <span class="pick"><select data-pv="${esc(f.id)}" aria-label="Valor da carta">${CV.map(v => `<option>${v}</option>`).join("")}</select><select data-ps="${esc(f.id)}" aria-label="Naipe">${CS.map(x => `<option>${x}</option>`).join("")}</select><button class="btn small" data-pick="${esc(f.id)}" type="button">Usar esta carta</button></span>`;
+      return `<div class="mine-f"><span class="who">${img ? `<img src="${img}" alt="">` : `<span class="ph">${esc((f.nome || "?").charAt(0))}</span>`}<b>${esc(f.nome || "Sem nome")}</b></span>${act}</div>`;
+    }).join("") : '<p class="muted small">Você ainda não tem ficha nesta campanha. Crie uma na aba <a class="gold" href="#fichas">Fichas</a>.</p>'}
+    <p class="muted small">Compre pelo site ou, se estiver usando um baralho de verdade, escolha a carta que tirou.</p></div>`;
+  }
+  const myTurn = !isGM && cur && cur.ficha && mineIds.has(cur.ficha);
+  page.innerHTML = `<div class="inner"><h1>${esc(combat.enc || "Combate")}</h1>
+    <p class="lead">Rodada ${combat.round}. ${isGM ? 'Você conduz o combate em <a class="gold" href="#ameacas">Ameaças → Combate</a>; as cartas dos jogadores entram lá sozinhas.' : "A ordem atualiza sozinha conforme o mestre avança."}</p>
+    ${myTurn ? `<div class="yourturn">Sua vez: ${esc(cur.label)}</div>` : ""}
+    ${mine}
+    <div class="sect"><h2>Ordem de Iniciativa</h2>${order ? `<div class="order">${order}</div>` : '<p class="muted small">As cartas desta rodada ainda não foram compradas.</p>'}
+    ${wait ? `<p class="muted small" style="margin-top:10px">Aguardando carta: ${wait}</p>` : ""}
+    <p class="muted small" style="margin-top:10px">Ás age primeiro. Empate: ♠ &gt; ♥ &gt; ♦ &gt; ♣.</p></div></div>`;
+  page.querySelectorAll("[data-draw]").forEach(b => b.onclick = () => sendCard(b.dataset.draw, drawCard()));
+  page.querySelectorAll("[data-pick]").forEach(b => b.onclick = () => {
+    const id = b.dataset.pick, v = page.querySelector(`[data-pv="${CSS.escape(id)}"]`).value, x = page.querySelector(`[data-ps="${CSS.escape(id)}"]`).value;
+    sendCard(id, cardOf(v, x));
+  });
+}
 
 /* =====================================================================
    IMAGENS
@@ -678,7 +828,7 @@ function imgEdit(cur, kind) {
   });
 }
 addEventListener("keydown", e => { if (e.key === "Escape" && !$("#imgBox").hidden) $("#imgClose").click(); });
-window.FH = { url: id => images[id] || null, edit: (cur, kind) => imgEdit(cur, kind), local: (k, v) => onToolWrite(k, v) };
+window.FH = { url: id => images[id] || null, edit: (cur, kind) => imgEdit(cur, kind), local: (k, v) => onToolWrite(k, v), openFicha: id => openFicha(id) };
 
 /* ---- abrir uma ficha específica (mestre abrindo a ficha de um jogador) ---- */
 async function openFicha(id) {
@@ -892,7 +1042,7 @@ function renderMesa() {
     await leaveCamp(); lsDel(K.camp);
     $("#loadingMsg").textContent = "Apagando a campanha…"; screen("loading");
     try {
-      for (const sub of ["fichas", "bestiario", "revelados", "dados", "imagens"]) {
+      for (const sub of ["fichas", "bestiario", "revelados", "dados", "imagens", "combate", "iniciativa"]) {
         const s = await getDocs(collection(db, "campanhas", id, sub));
         for (let i = 0; i < s.docs.length; i += 400) { const b = writeBatch(db); s.docs.slice(i, i + 400).forEach(d => b.delete(d.ref)); await b.commit(); }
       }
