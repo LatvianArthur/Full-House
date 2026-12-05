@@ -7,14 +7,16 @@
    gravações (evento "storage"), envia ao Firestore o que mudou e traz de volta
    o que outras pessoas mudaram. Por isso as ferramentas não precisaram mudar.
    ===================================================================== */
-import { firebaseConfig } from "./firebase-config.js";
+import { firebaseConfig } from "./firebase-config.js?v=20261205c";
 
 const FB = "https://www.gstatic.com/firebasejs/10.12.2/";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const VERSION = "20261205c";
+const rawSeen = {}; // último valor de cada chave que esta página já processou
 const lsGet = k => { try { return localStorage.getItem(k) } catch (e) { return null } };
-const lsSet = (k, v) => { try { localStorage.setItem(k, v) } catch (e) { toast("Este navegador bloqueou o armazenamento local.", true) } };
-const lsDel = k => { try { localStorage.removeItem(k) } catch (e) { } };
+const lsSet = (k, v) => { rawSeen[k] = v; try { localStorage.setItem(k, v) } catch (e) { toast("Este navegador bloqueou o armazenamento local.", true) } };
+const lsDel = k => { rawSeen[k] = null; try { localStorage.removeItem(k) } catch (e) { } };
 const parse = (s, d) => { try { const v = JSON.parse(s); return v ?? d } catch (e) { return d } };
 
 const K = {
@@ -332,12 +334,21 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) flush
 // e, como reserva, pelo evento "storage". Repetições não geram envio duplicado.
 function onToolWrite(key, val) {
   if (dormant || !key) return;
+  rawSeen[key] = val;
   const ch = channels[key]; if (ch) ch.onLocal(val);
   if (key === K.ameacas && isGM) { mergeInitiative(); publishCombat(); }
   if (key === K.mini && val !== lastMini) { lastMini = val; queueMini(val); }
 }
 let lastMini = null;
 addEventListener("storage", e => { if (e.storageArea === localStorage) onToolWrite(e.key, e.newValue); });
+// Rede de segurança: se algum navegador não avisar uma gravação, ela é percebida aqui.
+setInterval(() => {
+  if (dormant || !camp) return;
+  for (const k of [K.fichas, K.ameacas, K.modulos, K.mini]) {
+    const v = lsGet(k);
+    if (v !== (rawSeen[k] ?? null) && (k in channels || k === K.mini)) onToolWrite(k, v);
+  }
+}, 1500);
 
 /* ---- mini-games: estado pessoal em users/{uid} ---- */
 function queueMini(v) { if (!me) return; miniPending = v; syncState(); clearTimeout(miniT); miniT = setTimeout(flushMini, 1200); }
@@ -707,6 +718,7 @@ function drawCard() {
 
 function renderCombate() {
   const page = $("#combPage");
+  if (isGM && !renderCombate.busy) { renderCombate.busy = true; try { mergeInitiative(); publishCombat(); } finally { renderCombate.busy = false; } }
   if (!combat || !combat.ativo) {
     page.innerHTML = `<div class="inner"><h1>Combate</h1><div class="empty">${isGM ? 'Nenhum combate em andamento. Monte um encontro em <a class="gold" href="#ameacas">Ameaças</a> e clique em “Iniciar combate”. Os jogadores entram por esta aba.' : "Nenhum combate agora. Quando o mestre iniciar, ele aparece aqui e você entra com a sua ficha."}</div></div>`;
     return;
@@ -1009,7 +1021,8 @@ function renderMesa() {
     <div class="sect"><h2>Fichas do grupo</h2>${party.length ? partyCards(party) + `<p class="muted small" style="margin-top:10px">${isGM ? "Toque numa ficha para abrir. As mudanças dos jogadores chegam sozinhas." : "Você abre e edita só as suas fichas."}</p>` : '<p class="muted small">Nenhuma ficha salva ainda.</p>'}</div>
     <div class="sect"><h2>Sua conta</h2><p class="muted small">${esc(me.nome)}${me.email ? " · " + esc(me.email) : ""}</p>
       <div class="btnrow"><button class="btn small" id="mSwitch" type="button">Trocar de campanha</button><button class="btn small ghost" id="mLogout" type="button">Sair da conta</button>
-      ${isGM ? '<button class="btn small danger" id="mDelete" type="button">Apagar campanha</button>' : '<button class="btn small danger" id="mLeave" type="button">Sair da campanha</button>'}</div></div>
+      ${isGM ? '<button class="btn small danger" id="mDelete" type="button">Apagar campanha</button>' : '<button class="btn small danger" id="mLeave" type="button">Sair da campanha</button>'}</div>
+      <p class="muted small" style="margin-top:12px">Versão do site: ${VERSION}</p></div>
   </div>`;
   bindParty($("#mesaPage"));
   const cref = doc(db, "campanhas", camp.id), on = (id, fn) => { const el = $("#" + id); if (el) el.onclick = fn; };
