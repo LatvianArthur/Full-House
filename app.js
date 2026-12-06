@@ -7,12 +7,13 @@
    gravações (evento "storage"), envia ao Firestore o que mudou e traz de volta
    o que outras pessoas mudaram. Por isso as ferramentas não precisaram mudar.
    ===================================================================== */
-import { firebaseConfig } from "./firebase-config.js?v=20261205c";
+import * as CFG from "./firebase-config.js?v=20261206a";
+const firebaseConfig = CFG.firebaseConfig;
 
 const FB = "https://www.gstatic.com/firebasejs/10.12.2/";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const VERSION = "20261205c";
+const VERSION = "20261206a";
 const rawSeen = {}; // último valor de cada chave que esta página já processou
 const lsGet = k => { try { return localStorage.getItem(k) } catch (e) { return null } };
 const lsSet = (k, v) => { rawSeen[k] = v; try { localStorage.setItem(k, v) } catch (e) { toast("Este navegador bloqueou o armazenamento local.", true) } };
@@ -305,6 +306,9 @@ function makeChannels() {
     if (curView() === "inicio") renderHome();
   }, err => console.error(err)));
 
+  // Tabletop: transmissão de tela do mestre
+  unsubs.push(onSnapshot(C("tela", "estado"), snap => { tt.estado = snap.exists() ? snap.data() : null; tabletopChanged(); }, err => console.error(err)));
+
   // Combate: estado público e cartas dos jogadores
   unsubs.push(onSnapshot(C("combate", "estado"), snap => {
     if (isGM) return;
@@ -327,7 +331,7 @@ function makeChannels() {
 }
 
 function flushAll() { return Promise.all([...Object.values(channels).map(c => c.flush()), flushMini()]); }
-addEventListener("pagehide", () => flushAll());
+addEventListener("pagehide", () => { flushAll(); if (tt.stream) stopTabletop(true); });
 document.addEventListener("visibilitychange", () => { if (document.hidden) flushAll(); });
 
 // gravações das ferramentas (iframes) chegam aqui: pela ponte (fh-bridge.js)
@@ -361,7 +365,7 @@ function flushMini() {
 /* =====================================================================
    NAVEGAÇÃO E IFRAMES
    ===================================================================== */
-const VIEWS = ["inicio", "fichas", "ameacas", "bestiario", "combate", "minigames", "modulos", "regras", "mesa"];
+const VIEWS = ["inicio", "fichas", "ameacas", "bestiario", "combate", "tabletop", "minigames", "modulos", "regras", "mesa"];
 const GM_ONLY = ["ameacas", "modulos"];
 const frameOf = v => document.querySelector("#v-" + v + " iframe");
 const curView = () => document.querySelector(".view.on")?.id.slice(2);
@@ -420,6 +424,7 @@ function show() {
   if (v === "inicio") renderHome();
   if (v === "bestiario") renderBestiario();
   if (v === "combate") renderCombate();
+  if (v === "tabletop") renderTabletop();
   if (v === "mesa") renderMesa();
   refreshStale();
 }
@@ -585,6 +590,7 @@ async function leaveCamp() {
   for (const k in channels) delete channels[k];
   resetFrames();
   [K.fichas, K.ameacas, K.modulos].forEach(lsDel);
+  stopTabletop(true);
   revealed = {}; party = []; images = {}; combat = null; initEntries = {}; lastPub = ""; lastTurnKey = ""; camp = null; isGM = false; $("#navComb").classList.remove("live");
   document.body.classList.remove("is-gm");
 }
@@ -760,6 +766,174 @@ function renderCombate() {
     const id = b.dataset.pick, v = page.querySelector(`[data-pv="${CSS.escape(id)}"]`).value, x = page.querySelector(`[data-ps="${CSS.escape(id)}"]`).value;
     sendCard(id, cardOf(v, x));
   });
+}
+
+/* =====================================================================
+   TABLETOP — transmissão da tela do mestre (WebRTC)
+   O vídeo vai direto do computador do mestre para cada jogador (ponto a ponto).
+   O Firestore só serve para os dois lados combinarem a conexão (tela/estado e
+   tela/{uid}). Nada de vídeo passa pelo Firebase.
+   ===================================================================== */
+const ICE = Array.isArray(CFG.iceServers) && CFG.iceServers.length ? CFG.iceServers
+  : [{ urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"] }];
+const tt = { estado: null, stream: null, sessao: null, peers: {}, viewerUnsub: null, gmUnsub: null, pc: null, req: null, remote: null, muted: true, status: "" };
+const canShare = () => !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia);
+const ttRef = id => doc(db, "campanhas", camp.id, "tela", id);
+
+function gatherDone(pc, ms = 3000) {
+  return new Promise(res => {
+    if (pc.iceGatheringState === "complete") return res();
+    const t = setTimeout(res, ms);
+    pc.addEventListener("icegatheringstatechange", () => { if (pc.iceGatheringState === "complete") { clearTimeout(t); res(); } });
+  });
+}
+
+/* ---- mestre ---- */
+async function startTabletop() {
+  if (!isGM || !camp) return;
+  if (!canShare()) { toast("Este navegador não transmite tela. Use Chrome, Edge ou Firefox no computador.", true); return; }
+  let stream;
+  try { stream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 24, max: 30 }, width: { max: 1920 }, height: { max: 1080 } }, audio: true }); }
+  catch (e) { if (e && e.name !== "NotAllowedError") toast("Não foi possível capturar a tela: " + (e.message || e.name), true); return; }
+  tt.stream = stream; tt.sessao = token();
+  stream.getVideoTracks()[0].addEventListener("ended", () => stopTabletop());
+  await track(setDoc(ttRef("estado"), { ativo: true, sessao: tt.sessao, at: serverTimestamp() }), "a transmissão");
+  tt.gmUnsub = onSnapshot(collection(db, "campanhas", camp.id, "tela"), snap => {
+    snap.docChanges().forEach(ch => {
+      const id = ch.doc.id; if (id === "estado") return;
+      const d = ch.type === "removed" ? null : ch.doc.data();
+      gmViewer(id, d);
+    });
+    if (curView() === "tabletop") renderTabletop();
+  }, err => console.error(err));
+  renderTabletop(); tabletopChanged();
+}
+async function gmViewer(uid, d) {
+  const P = tt.peers[uid];
+  if (!d || d.sessao !== tt.sessao) { if (P) { P.pc.close(); delete tt.peers[uid]; } return; }
+  if (P && P.req === d.req) {
+    if (d.answer && !P.answered) { P.answered = true; try { await P.pc.setRemoteDescription({ type: "answer", sdp: d.answer }); } catch (e) { console.error(e); } }
+    return;
+  }
+  if (P) P.pc.close();
+  const pc = new RTCPeerConnection({ iceServers: ICE });
+  const Q = tt.peers[uid] = { pc, req: d.req, nome: d.nome || "Jogador", answered: false };
+  pc.onconnectionstatechange = () => { if (curView() === "tabletop") renderTabletop(); };
+  tt.stream.getTracks().forEach(t => {
+    const sender = pc.addTrack(t, tt.stream);
+    if (t.kind === "video") { try { const p = sender.getParameters(); p.encodings = p.encodings && p.encodings.length ? p.encodings : [{}]; p.encodings[0].maxBitrate = 2500000; sender.setParameters(p).catch(() => { }); } catch (e) { } }
+  });
+  await pc.setLocalDescription(await pc.createOffer());
+  await gatherDone(pc);
+  if (tt.peers[uid] !== Q) return;
+  track(updateDoc(ttRef(uid), { offer: pc.localDescription.sdp, offerFor: d.req }), "a conexão");
+}
+async function stopTabletop(silent) {
+  if (tt.gmUnsub) { tt.gmUnsub(); tt.gmUnsub = null; }
+  const wasGM = !!tt.stream;
+  if (tt.stream) { tt.stream.getTracks().forEach(t => t.stop()); tt.stream = null; }
+  Object.values(tt.peers).forEach(P => P.pc.close()); tt.peers = {};
+  leaveViewer();
+  if (wasGM && camp) {
+    const cid = camp.id;
+    tt.sessao = null;
+    setDoc(doc(db, "campanhas", cid, "tela", "estado"), { ativo: false, sessao: "", at: serverTimestamp() }).catch(() => { });
+    getDocs(collection(db, "campanhas", cid, "tela")).then(s => s.docs.forEach(d => { if (d.id !== "estado") deleteDoc(d.ref).catch(() => { }); })).catch(() => { });
+  }
+  if (!silent && curView() === "tabletop") renderTabletop();
+}
+
+/* ---- jogador ---- */
+async function joinViewer() {
+  if (isGM || !camp || !tt.estado || !tt.estado.ativo) return;
+  if (tt.pc && tt.req && tt.joinedSessao === tt.estado.sessao) return;
+  leaveViewer();
+  const req = token(); tt.req = req; tt.joinedSessao = tt.estado.sessao; tt.status = "Conectando…";
+  const pc = tt.pc = new RTCPeerConnection({ iceServers: ICE });
+  tt.remote = new MediaStream();
+  pc.ontrack = e => { e.streams[0] ? e.streams[0].getTracks().forEach(t => { if (!tt.remote.getTracks().includes(t)) tt.remote.addTrack(t); }) : tt.remote.addTrack(e.track); attachVideo(); };
+  pc.onconnectionstatechange = () => {
+    tt.status = { connected: "", connecting: "Conectando…", failed: "A conexão falhou. Tente “Reconectar”.", disconnected: "Conexão instável…" }[pc.connectionState] ?? tt.status;
+    updateTTStatus();
+  };
+  await track(setDoc(ttRef(me.uid), { sessao: tt.estado.sessao, nome: me.nome, req, offer: null, offerFor: null, answer: null, at: serverTimestamp() }), "o pedido de conexão");
+  let answered = false;
+  tt.viewerUnsub = onSnapshot(ttRef(me.uid), async snap => {
+    const d = snap.exists() ? snap.data() : null;
+    if (!d || answered || tt.req !== req || d.offerFor !== req || !d.offer) return;
+    answered = true;
+    try {
+      await pc.setRemoteDescription({ type: "offer", sdp: d.offer });
+      await pc.setLocalDescription(await pc.createAnswer());
+      await gatherDone(pc);
+      if (tt.req === req) track(updateDoc(ttRef(me.uid), { answer: pc.localDescription.sdp }), "a conexão");
+    } catch (e) { console.error(e); tt.status = "A conexão falhou. Tente “Reconectar”."; updateTTStatus(); }
+  }, err => console.error(err));
+  updateTTStatus();
+}
+function leaveViewer() {
+  if (tt.viewerUnsub) { tt.viewerUnsub(); tt.viewerUnsub = null; }
+  if (tt.pc) { tt.pc.close(); tt.pc = null; }
+  if (tt.req && camp && me && !isGM) deleteDoc(ttRef(me.uid)).catch(() => { });
+  tt.req = null; tt.remote = null; tt.joinedSessao = null; tt.status = "";
+}
+function attachVideo() {
+  const v = $("#ttVideo"); if (!v) return;
+  const src = isGM ? tt.stream : tt.remote;
+  if (v.srcObject !== src) v.srcObject = src || null;
+  v.muted = isGM ? true : tt.muted;
+  v.play && v.play().catch(() => { });
+}
+function updateTTStatus() { const el = $("#ttStatus"); if (el) { el.textContent = tt.status; el.hidden = !tt.status; } }
+
+function tabletopChanged() {
+  // transmissão que ficou "no ar" porque o mestre fechou o navegador
+  if (isGM && tt.estado && tt.estado.ativo && tt.estado.sessao !== tt.sessao) {
+    tt.estado = Object.assign({}, tt.estado, { ativo: false });
+    setDoc(ttRef("estado"), { ativo: false, sessao: "", at: serverTimestamp() }).catch(() => { });
+  }
+  const live = !!(tt.estado && tt.estado.ativo);
+  $("#navTT").classList.toggle("live", live);
+  if (!isGM) {
+    if (!live) leaveViewer();
+    else if (tt.pc && tt.joinedSessao !== tt.estado.sessao) leaveViewer(); // nova transmissão
+    if (live && curView() === "tabletop") joinViewer();
+  }
+  if (curView() === "tabletop") renderTabletop();
+}
+
+function renderTabletop() {
+  const page = $("#ttPage"); if (!camp) return;
+  const live = !!(tt.estado && tt.estado.ativo);
+  let body;
+  if (isGM) {
+    if (tt.stream) {
+      const peers = Object.values(tt.peers);
+      const st = s => ({ connected: "assistindo", connecting: "conectando…", new: "conectando…", failed: "falhou", disconnected: "instável", closed: "saiu" }[s] || s);
+      body = `<div class="ttstage"><video id="ttVideo" autoplay playsinline muted></video></div>
+        <div class="btnrow"><button class="btn danger" id="ttStop" type="button">Parar transmissão</button></div>
+        <div class="sect" style="margin-top:16px"><h2>Quem está assistindo</h2>${peers.length ? `<ul class="mlist">${peers.map(P => `<li><b>${esc(P.nome)}</b><small class="muted">${esc(st(P.pc.connectionState))}</small></li>`).join("")}</ul>` : '<p class="muted small">Ninguém ainda. Os jogadores conectam quando abrem a aba Tabletop.</p>'}</div>`;
+    } else {
+      body = canShare()
+        ? `<div class="empty">Escolha a janela ou a aba do seu tabletop (Owlbear Rodeo, Roll20, um mapa, o que for) e os jogadores veem ao vivo aqui.<div class="btnrow center-row" style="margin-top:16px"><button class="btn primary" id="ttStart" type="button">Transmitir minha tela</button></div></div>
+           <p class="muted small" style="margin-top:12px">Dica: para transmitir o som junto, escolha uma <b>aba</b> do Chrome/Edge e marque “Compartilhar áudio da aba”.</p>`
+        : `<div class="empty">Transmitir tela só funciona no computador (Chrome, Edge ou Firefox). Celulares e tablets não permitem.<br>Os jogadores podem assistir de qualquer aparelho.</div>`;
+    }
+  } else {
+    body = live
+      ? `<div class="ttstage"><video id="ttVideo" autoplay playsinline muted></video><p class="ttstatus" id="ttStatus" hidden></p></div>
+         <div class="btnrow"><button class="btn" id="ttSound" type="button">${tt.muted ? "Ativar som" : "Silenciar"}</button><button class="btn" id="ttFull" type="button">Tela cheia</button><button class="btn ghost" id="ttRe" type="button">Reconectar</button></div>`
+      : `<div class="empty">O mestre não está transmitindo agora. Quando ele começar, a tela aparece aqui sozinha.</div>`;
+  }
+  page.innerHTML = `<div class="inner"><h1>Tabletop</h1><p class="lead">${isGM ? "Transmita a tela do seu computador para a mesa." : "A tela do mestre, ao vivo."}</p>${body}</div>`;
+  attachVideo(); updateTTStatus();
+  const on = (id, fn) => { const el = $("#" + id); if (el) el.onclick = fn; };
+  on("ttStart", startTabletop);
+  on("ttStop", () => stopTabletop());
+  on("ttSound", () => { tt.muted = !tt.muted; attachVideo(); $("#ttSound").textContent = tt.muted ? "Ativar som" : "Silenciar"; });
+  on("ttFull", () => { const v = $("#ttVideo"); const st = v.closest(".ttstage"); (st.requestFullscreen ? st.requestFullscreen() : v.webkitEnterFullscreen ? v.webkitEnterFullscreen() : null); });
+  on("ttRe", () => { leaveViewer(); joinViewer(); });
+  if (!isGM && live) joinViewer();
 }
 
 /* =====================================================================

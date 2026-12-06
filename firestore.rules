@@ -89,6 +89,13 @@ service cloud.firestore {
         allow delete: if master() || (member() && resource.data.dono == request.auth.uid);
       }
 
+      // Tabletop: "estado" diz se o mestre está transmitindo; cada jogador
+      // tem um documento com o seu nome (uid) para combinar a conexão de vídeo
+      match /tela/{tid} {
+        allow read: if master() || (member() && (tid == 'estado' || tid == request.auth.uid));
+        allow write: if master() || (tid != 'estado' && member() && tid == request.auth.uid);
+      }
+
       // Encontros/combate (só mestre) e módulos (todos leem, mestre edita)
       match /dados/{docId} {
         allow read: if master() || (docId == 'modulos' && member());

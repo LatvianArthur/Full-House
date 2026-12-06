@@ -13,6 +13,7 @@ Site próprio da mesa do Full House, sem depender do Claude: login, campanhas co
 | Ameaças | inimigos, encontros, rastreador de combate | — (escondido) |
 | Bestiário | escolhe o que revelar e escreve notas para o grupo | vê só o que o mestre revelou |
 | Combate | conduz em Ameaças → Combate; as cartas dos jogadores entram sozinhas | entra com a própria ficha e compra a própria carta a cada rodada; vê a ordem e é avisado na sua vez |
+| Tabletop | transmite a tela do computador (Owlbear, Roll20, mapa…) | assiste ao vivo, de qualquer aparelho, com som e tela cheia |
 | Mini-games | ✔ | ✔ |
 | Módulos | cria os cenários | usa os módulos nas fichas |
 | Regras | Livro de Regras completo | Livro de Regras completo |
@@ -79,6 +80,12 @@ Comece pelos **Módulos** (se tiver módulos próprios), depois Fichas e Ameaça
 2. **Publique as regras de novo:** cole o `firestore.rules` novo em Firestore → Regras → Publicar. Sem isso, imagens e cartas de Iniciativa dão "sem permissão".
 
 **Combate:** dentro do site, ao iniciar um combate, a ferramenta não cria mais os PJs genéricos ("PJ 1", "PJ 2"). Cada jogador entra pela aba **Combate**, escolhe a ficha e compra a carta (ou escolhe a carta que tirou de um baralho de verdade). A cada nova rodada, cada um compra de novo. O número de PJs do encontro continua valendo para calcular os turnos dos chefes.
+
+## Tabletop (transmissão de tela)
+- O mestre precisa transmitir **do computador** (Chrome, Edge ou Firefox). Celular e tablet não permitem transmitir; os jogadores assistem de qualquer aparelho.
+- Para ir com som, escolha uma **aba** do Chrome/Edge e marque "Compartilhar áudio da aba".
+- O vídeo vai direto do seu computador para cada jogador (o Firebase só ajuda a conectar), então não gasta a cota grátis. Cada jogador consome um pouco do seu upload: com 4–5 jogadores, uma internet de 10 Mbps de upload dá conta.
+- Se algum jogador ficar em "Conectando…" para sempre, a rede dele bloqueia conexões diretas (acontece em algumas redes de celular e de empresa). Aí é preciso um servidor TURN: o metered.ca tem um plano grátis; cole os dados em `firebase-config.js` (há um exemplo comentado lá).
 
 ## Bom saber
 - **Uma aba por vez:** no mesmo navegador, use o site em uma aba só. Se abrir outra, ela pede para "Usar nesta aba".
