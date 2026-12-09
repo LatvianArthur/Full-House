@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<script src="fh-bridge.js?v=20261206a"></script>
+<script src="fh-bridge.js?v=20261207a"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Criador de Fichas — Full House</title>
@@ -305,7 +305,8 @@ body[data-theme=witcher] .btn.primary,body[data-theme=witcher] .fab{background:l
     <select id="charSelect" aria-label="Ficha atual"></select>
     <button class="btn small" data-act="new">+ Nova</button>
     <button class="btn small" data-act="dup">Duplicar</button>
-    <button class="btn small" data-act="export">Exportar</button>
+    <button class="btn small" data-fhprint="1" title="Ficha no modelo do Livro de Regras, para imprimir ou salvar em PDF">Imprimir</button>
+     <button class="btn small" data-act="export">Exportar</button>
     <button class="btn small" data-act="import">Importar</button>
     <button class="btn small ghost" data-act="del">Excluir</button>
     <button class="btn small" data-act="help">? Como usar</button>
@@ -2187,5 +2188,6 @@ if(!lsGet(SEEN)) openModal("help");
  document.addEventListener("keydown",e=>{if(e.key==="Escape"){lsSet(SEEN,"1");m.classList.remove("open")}});
 })();
 </script>
+<script src="fh-print.js?v=20261207a"></script>
 </body>
 </html>

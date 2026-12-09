@@ -7,13 +7,13 @@
    gravações (evento "storage"), envia ao Firestore o que mudou e traz de volta
    o que outras pessoas mudaram. Por isso as ferramentas não precisaram mudar.
    ===================================================================== */
-import * as CFG from "./firebase-config.js?v=20261206a";
+import * as CFG from "./firebase-config.js?v=20261207a";
 const firebaseConfig = CFG.firebaseConfig;
 
 const FB = "https://www.gstatic.com/firebasejs/10.12.2/";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const VERSION = "20261206a";
+const VERSION = "20261207a";
 const rawSeen = {}; // último valor de cada chave que esta página já processou
 const lsGet = k => { try { return localStorage.getItem(k) } catch (e) { return null } };
 const lsSet = (k, v) => { rawSeen[k] = v; try { localStorage.setItem(k, v) } catch (e) { toast("Este navegador bloqueou o armazenamento local.", true) } };
@@ -424,7 +424,8 @@ function show() {
   if (v === "inicio") renderHome();
   if (v === "bestiario") renderBestiario();
   if (v === "combate") renderCombate();
-  if (v === "tabletop") renderTabletop();
+  if (v === "tabletop") { tt.miniClosed = false; renderTabletop(); }
+  placeVideo();
   if (v === "mesa") renderMesa();
   refreshStale();
 }
@@ -876,14 +877,60 @@ function leaveViewer() {
   if (tt.pc) { tt.pc.close(); tt.pc = null; }
   if (tt.req && camp && me && !isGM) deleteDoc(ttRef(me.uid)).catch(() => { });
   tt.req = null; tt.remote = null; tt.joinedSessao = null; tt.status = "";
+  if (tt.video && !isGM) { if (document.pictureInPictureElement) document.exitPictureInPicture().catch(() => { }); tt.video.srcObject = null; }
+  if ($("#ttMini")) $("#ttMini").hidden = true;
 }
-function attachVideo() {
-  const v = $("#ttVideo"); if (!v) return;
+/* Um único <video> que muda de lugar: no palco da aba Tabletop ou na janelinha
+   flutuante (mini player) quando o jogador vai para outra aba do site. */
+function ttVideo() {
+  if (!tt.video) {
+    const v = tt.video = document.createElement("video");
+    v.autoplay = true; v.playsInline = true; v.muted = true; v.setAttribute("playsinline", ""); v.setAttribute("autopictureinpicture", "");
+    v.addEventListener("leavepictureinpicture", () => placeVideo());
+  }
+  return tt.video;
+}
+const inSysPip = () => !!(document.pictureInPictureElement || (tt.video && tt.video.webkitPresentationMode === "picture-in-picture"));
+function placeVideo() {
+  const v = ttVideo();
   const src = isGM ? tt.stream : tt.remote;
-  if (v.srcObject !== src) v.srcObject = src || null;
+  if (v.srcObject !== (src || null)) v.srcObject = src || null;
   v.muted = isGM ? true : tt.muted;
-  v.play && v.play().catch(() => { });
+  const slot = $("#ttSlot"), here = curView() === "tabletop";
+  const miniOk = !isGM && !here && src && !tt.miniClosed && tt.estado && tt.estado.ativo;
+  const mini = $("#ttMini");
+  if (here && slot) { if (v.parentNode !== slot) slot.appendChild(v); mini.hidden = true; }
+  else if (miniOk && !inSysPip()) { if (v.parentNode !== $("#ttMiniSlot")) $("#ttMiniSlot").appendChild(v); mini.hidden = false; }
+  else { mini.hidden = true; if (!inSysPip() && v.parentNode && !here) v.remove(); }
+  if (src) v.play && v.play().catch(() => { });
 }
+const attachVideo = placeVideo;
+async function sysPip() {
+  const v = ttVideo();
+  try {
+    if (document.pictureInPictureElement) { await document.exitPictureInPicture(); return; }
+    if (v.requestPictureInPicture && document.pictureInPictureEnabled) { if (!v.isConnected) $("#ttMiniSlot").appendChild(v); await v.requestPictureInPicture(); $("#ttMini").hidden = true; return; }
+    if (v.webkitSupportsPresentationMode && v.webkitSupportsPresentationMode("picture-in-picture")) { if (!v.isConnected) $("#ttMiniSlot").appendChild(v); v.webkitSetPresentationMode("picture-in-picture"); $("#ttMini").hidden = true; return; }
+    toast("Este navegador não tem Picture-in-Picture. Use a janelinha do site.", true);
+  } catch (e) { toast("Não foi possível abrir o Picture-in-Picture: " + (e.message || e.name), true); }
+}
+const pipSupported = () => !!(document.pictureInPictureEnabled || (document.createElement("video").webkitSupportsPresentationMode));
+// janelinha flutuante: arrastar, abrir aba, PiP do sistema, fechar
+(() => {
+  const box = $("#ttMini"); if (!box) return;
+  $("#ttMiniGo").onclick = () => { location.hash = "#tabletop"; };
+  $("#ttMiniPip").onclick = sysPip;
+  $("#ttMiniPip").hidden = !pipSupported();
+  $("#ttMiniX").onclick = () => { tt.miniClosed = true; placeVideo(); toast("Janelinha fechada. A transmissão continua na aba Tabletop."); };
+  let drag = null;
+  box.addEventListener("pointerdown", ev => { if (ev.target.closest("button")) return; const r = box.getBoundingClientRect(); drag = { dx: ev.clientX - r.left, dy: ev.clientY - r.top }; box.setPointerCapture(ev.pointerId); });
+  box.addEventListener("pointermove", ev => {
+    if (!drag) return;
+    const x = Math.min(innerWidth - box.offsetWidth - 4, Math.max(4, ev.clientX - drag.dx)), y = Math.min(innerHeight - box.offsetHeight - 4, Math.max(4, ev.clientY - drag.dy));
+    box.style.left = x + "px"; box.style.top = y + "px"; box.style.bottom = "auto";
+  });
+  box.addEventListener("pointerup", () => { drag = null; });
+})();
 function updateTTStatus() { const el = $("#ttStatus"); if (el) { el.textContent = tt.status; el.hidden = !tt.status; } }
 
 function tabletopChanged() {
@@ -899,7 +946,7 @@ function tabletopChanged() {
     else if (tt.pc && tt.joinedSessao !== tt.estado.sessao) leaveViewer(); // nova transmissão
     if (live && curView() === "tabletop") joinViewer();
   }
-  if (curView() === "tabletop") renderTabletop();
+  if (curView() === "tabletop") renderTabletop(); else placeVideo();
 }
 
 function renderTabletop() {
@@ -910,7 +957,7 @@ function renderTabletop() {
     if (tt.stream) {
       const peers = Object.values(tt.peers);
       const st = s => ({ connected: "assistindo", connecting: "conectando…", new: "conectando…", failed: "falhou", disconnected: "instável", closed: "saiu" }[s] || s);
-      body = `<div class="ttstage"><video id="ttVideo" autoplay playsinline muted></video></div>
+      body = `<div class="ttstage"><div class="ttslot" id="ttSlot"></div></div>
         <div class="btnrow"><button class="btn danger" id="ttStop" type="button">Parar transmissão</button></div>
         <div class="sect" style="margin-top:16px"><h2>Quem está assistindo</h2>${peers.length ? `<ul class="mlist">${peers.map(P => `<li><b>${esc(P.nome)}</b><small class="muted">${esc(st(P.pc.connectionState))}</small></li>`).join("")}</ul>` : '<p class="muted small">Ninguém ainda. Os jogadores conectam quando abrem a aba Tabletop.</p>'}</div>`;
     } else {
@@ -921,8 +968,9 @@ function renderTabletop() {
     }
   } else {
     body = live
-      ? `<div class="ttstage"><video id="ttVideo" autoplay playsinline muted></video><p class="ttstatus" id="ttStatus" hidden></p></div>
-         <div class="btnrow"><button class="btn" id="ttSound" type="button">${tt.muted ? "Ativar som" : "Silenciar"}</button><button class="btn" id="ttFull" type="button">Tela cheia</button><button class="btn ghost" id="ttRe" type="button">Reconectar</button></div>`
+      ? `<div class="ttstage"><div class="ttslot" id="ttSlot"></div><p class="ttstatus" id="ttStatus" hidden></p></div>
+         <div class="btnrow"><button class="btn" id="ttSound" type="button">${tt.muted ? "Ativar som" : "Silenciar"}</button><button class="btn" id="ttFull" type="button">Tela cheia</button>${pipSupported() ? '<button class="btn" id="ttPip" type="button">Picture-in-Picture</button>' : ""}<button class="btn ghost" id="ttRe" type="button">Reconectar</button></div>
+         <p class="muted small">Ao trocar de aba no site, a transmissão continua numa janelinha que dá para arrastar. Para continuar vendo fora do navegador, use Picture-in-Picture.</p>`
       : `<div class="empty">O mestre não está transmitindo agora. Quando ele começar, a tela aparece aqui sozinha.</div>`;
   }
   page.innerHTML = `<div class="inner"><h1>Tabletop</h1><p class="lead">${isGM ? "Transmita a tela do seu computador para a mesa." : "A tela do mestre, ao vivo."}</p>${body}</div>`;
@@ -931,7 +979,8 @@ function renderTabletop() {
   on("ttStart", startTabletop);
   on("ttStop", () => stopTabletop());
   on("ttSound", () => { tt.muted = !tt.muted; attachVideo(); $("#ttSound").textContent = tt.muted ? "Ativar som" : "Silenciar"; });
-  on("ttFull", () => { const v = $("#ttVideo"); const st = v.closest(".ttstage"); (st.requestFullscreen ? st.requestFullscreen() : v.webkitEnterFullscreen ? v.webkitEnterFullscreen() : null); });
+  on("ttFull", () => { const v = ttVideo(); const st = $(".ttstage"); (st.requestFullscreen ? st.requestFullscreen() : v.webkitEnterFullscreen ? v.webkitEnterFullscreen() : null); });
+  on("ttPip", sysPip);
   on("ttRe", () => { leaveViewer(); joinViewer(); });
   if (!isGM && live) joinViewer();
 }
