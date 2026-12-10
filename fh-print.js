@@ -35,7 +35,7 @@
     return out;
   }
 
-  function build(c) {
+  function build(c, data) {
     const d = derived(c), m = MODULES[c.modulo] || { nome: c.modulo };
     const th = T[c.modulo] || T.generico;
     const arm = safe(() => Math.max(c.armor || 0, impDef(c)), c.armor || 0);
@@ -126,6 +126,7 @@ h4 small{color:var(--muted);letter-spacing:0;text-transform:none;font-weight:500
 .mc small{display:block;font:500 8px var(--label);text-transform:uppercase;letter-spacing:.12em;color:var(--ac2)}
 .mc p{margin:1px 0 0;font-size:10px;color:var(--muted)}
 .notes{white-space:pre-wrap;font-size:11px;border-bottom:1px solid var(--rule);min-height:34px;padding:2px 0}
+.fhdata{font:3px/1.1 'Courier New',Courier,monospace;font-variant-ligatures:none;color:var(--paper);white-space:nowrap;overflow:hidden;margin-top:2mm;user-select:all}
 .foot{display:flex;justify-content:space-between;margin-top:6px;font:500 8.5px var(--label);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
 @page{size:A4;margin:0}
 @media print{html,body{background:var(--paper)}.bar{display:none}.page{margin:0;box-shadow:none;width:auto;min-height:0}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}.mc,.fs-attr,.fs-row,.fs-line{break-inside:avoid}}
@@ -157,19 +158,81 @@ h4 small{color:var(--muted);letter-spacing:0;text-transform:none;font-weight:500
   <h4>Magias, Técnicas, Feitiços ou Implantes · Notas</h4>
   ${extras.length ? lines(extras.map(([k, v]) => line(v, k)), 0) : ""}
   <div class="notes">${e(c.notas || "")}</div>
-  <div class="foot"><span>Full House</span><span>${e(m.nome)} ${th.mark}</span></div>
-</div></div>
+  <div class="foot"><span>Full House · este PDF pode ser importado de volta no site</span><span>${e(m.nome)} ${th.mark}</span></div>
+</div>
+<div class="fhdata" aria-hidden="true">${data.lines.map(l => `<div>${l}</div>`).join("")}</div>
+</div>
+<script type="application/json" id="fh-ficha">${data.json.replace(/</g, "\\u003c")}</script>
 <script>
 (function(){var p=document.querySelector('.page');function fit(){if(innerWidth<820){var s=(innerWidth-16)/p.offsetWidth;p.style.transform='scale('+s+')';p.style.marginBottom=(-(1-s)*p.offsetHeight+8)+'px'}else{p.style.transform='';p.style.marginBottom=''}}addEventListener('resize',fit);fit();addEventListener('beforeprint',function(){p.style.transform='';p.style.marginBottom=''});addEventListener('afterprint',fit);})();
 </script>
 </body></html>`;
   }
 
-  window.fhPrint = function (c) {
+  /* ---- dados da ficha escondidos no PDF (texto minúsculo da cor do papel) ----
+     Linhas "FHV1|total|z~" e "FH|n|base64~". z=1: comprimido (deflate-raw). */
+  const b64 = u8 => { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
+  const unb64 = t => Uint8Array.from(atob(t), ch => ch.charCodeAt(0));
+  async function pipe(u8, Stream, mode) { const st = new Blob([u8]).stream().pipeThrough(new Stream(mode)); return new Uint8Array(await new Response(st).arrayBuffer()); }
+  async function encode(c) {
+    const copy = Object.assign({}, c); delete copy.log;
+    const json = JSON.stringify(copy);
+    let u8 = new TextEncoder().encode(json), z = 0;
+    if (typeof CompressionStream === "function") { try { u8 = await pipe(u8, CompressionStream, "deflate-raw"); z = 1; } catch (x) { u8 = new TextEncoder().encode(json); z = 0; } }
+    const t = b64(u8), parts = t.match(/.{1,110}/g) || [];
+    return { json, lines: [`FHV1|${parts.length}|${z}~`].concat(parts.map((p, i) => `FH|${i}|${p}~`)) };
+  }
+  async function decodeText(text) {
+    const flat = String(text).replace(/\s+/g, "");
+    const h = /FHV1\|(\d+)\|(\d)~/.exec(flat); if (!h) return null;
+    const n = +h[1], z = h[2] === "1", got = [];
+    const re = /FH\|(\d+)\|([A-Za-z0-9+\/=]+)~/g; let m;
+    while ((m = re.exec(flat))) got[+m[1]] = m[2];
+    for (let i = 0; i < n; i++) if (!got[i]) throw new Error("dados incompletos no PDF");
+    let u8 = unb64(got.slice(0, n).join(""));
+    if (z) u8 = await pipe(u8, DecompressionStream, "deflate-raw");
+    return new TextDecoder().decode(u8);
+  }
+  async function pdfText(file) {
+    const lib = await import("https://cdn.jsdelivr.net/npm/pdfjs-dist@4/legacy/build/pdf.min.mjs");
+    lib.GlobalWorkerOptions.workerSrc = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4/legacy/build/pdf.worker.min.mjs";
+    const pdf = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+    let out = "";
+    for (let p = 1; p <= pdf.numPages; p++) { const tc = await (await pdf.getPage(p)).getTextContent(); out += tc.items.map(i => i.str || "").join("") + "\n"; }
+    return out;
+  }
+  window.fhDecodeText = decodeText;
+  // Importar: aceita o PDF (ou a página .html) gerado pelo botão Imprimir
+  document.addEventListener("change", async ev => {
+    const t = ev.target; if (!t || t.id !== "impFile" || !t.files || !t.files[0]) return;
+    const f = t.files[0], isPdf = /pdf$/i.test(f.type) || /\.pdf$/i.test(f.name), isHtml = /html/i.test(f.type) || /\.html?$/i.test(f.name);
+    if (!isPdf && !isHtml) return; // .json/.txt: a ferramenta cuida
+    ev.stopPropagation();
+    const err = document.getElementById("impErr"), ta = document.getElementById("impText");
+    err.textContent = "Lendo a ficha…";
+    try {
+      let json = null;
+      if (isHtml) {
+        const txt = await f.text();
+        const m = /<script type="application\/json" id="fh-ficha">([\s\S]*?)<\/script>/.exec(txt);
+        json = m ? m[1] : await decodeText(txt);
+      } else json = await decodeText(await pdfText(f));
+      if (!json) throw new Error("sem dados");
+      JSON.parse(json);
+      ta.value = json; err.textContent = "";
+      const btn = document.querySelector('[data-act="doImport"]'); if (btn) btn.click();
+    } catch (x) {
+      console.error(x);
+      err.textContent = /fetch|import|Failed/i.test(String(x && x.message)) ? "Sem internet para ler o PDF. Tente de novo conectado." :
+        "Esse PDF não tem os dados da ficha. Só dá para importar PDFs gerados pelo botão Imprimir desta versão do site.";
+    }
+  }, true);
+
+  window.fhPrint = async function (c) {
     if (!c) return;
+    const w = window.open("", "_blank"); // abre já, no clique (senão o navegador bloqueia)
     let html;
-    try { html = build(c); } catch (err) { console.error(err); alert("Não foi possível montar a ficha para imprimir."); return; }
-    const w = window.open("", "_blank");
+    try { html = build(c, await encode(c)); } catch (err) { console.error(err); if (w) w.close(); alert("Não foi possível montar a ficha para imprimir."); return; }
     if (!w) {
       // popup bloqueado: baixa o arquivo
       const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([html], { type: "text/html" }));

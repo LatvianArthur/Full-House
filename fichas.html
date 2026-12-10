@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<script src="fh-bridge.js?v=20261207a"></script>
+<script src="fh-bridge.js?v=20261210a"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Criador de Fichas — Full House</title>
@@ -2113,7 +2113,7 @@ function openModal(kind){
   const c=C(), b=$("#modalBox");
   if(kind==="del") b.innerHTML=`<h2 style="font-size:18px">Excluir “${esc(c.nome||"Sem nome")}”?</h2><p class="note">Não dá para desfazer. Exporte antes se quiser guardar.</p><div class="bar"><button class="btn primary" data-act="confirmDel">Excluir</button><button class="btn" data-act="closeModal">Cancelar</button></div>`;
   if(kind==="export") b.innerHTML=`<h2 style="font-size:18px">Exportar ficha</h2><p class="note">As fichas ficam só neste navegador. Para guardar um backup, abrir em outro aparelho ou mandar para o mestre, copie o texto abaixo e cole numa mensagem ou num arquivo de texto. Depois, em qualquer aparelho, use <b>Importar</b> e cole o texto.</p><label class="inline" style="text-transform:none;letter-spacing:0;font-size:14px;color:var(--text);margin:0 0 8px"><input type="checkbox" id="expAll" style="width:auto"> Exportar todas as fichas (${store.chars.length})</label><textarea id="expText" style="min-height:200px;font-family:JetBrains Mono,monospace;font-size:12px">${esc(JSON.stringify(c,null,1))}</textarea><div class="bar" style="margin-top:10px"><button class="btn primary" data-act="copyExport">Copiar</button><button class="btn" data-act="closeModal">Fechar</button></div>`;
-  if(kind==="import") b.innerHTML=`<h2 style="font-size:18px">Importar ficha</h2><p class="note">Cole o texto exportado ou escolha um arquivo (.txt ou .json) onde você o guardou. Serve para uma ficha ou várias de uma vez.</p><input type="file" id="impFile" accept=".json,.txt,application/json,text/plain" style="margin-bottom:8px"><textarea id="impText" style="min-height:200px;font-family:JetBrains Mono,monospace;font-size:12px"></textarea><div class="err" id="impErr"></div><div class="bar" style="margin-top:10px"><button class="btn primary" data-act="doImport">Importar</button><button class="btn" data-act="closeModal">Cancelar</button></div>`;
+  if(kind==="import") b.innerHTML=`<h2 style="font-size:18px">Importar ficha</h2><p class="note">Cole o texto exportado ou escolha um arquivo: o <b>PDF</b> gerado pelo botão Imprimir, ou um .txt/.json onde você guardou o texto. Serve para uma ficha ou várias de uma vez.</p><input type="file" id="impFile" accept=".pdf,.html,.htm,.json,.txt,application/pdf,text/html,application/json,text/plain" style="margin-bottom:8px"><textarea id="impText" style="min-height:200px;font-family:JetBrains Mono,monospace;font-size:12px"></textarea><div class="err" id="impErr"></div><div class="bar" style="margin-top:10px"><button class="btn primary" data-act="doImport">Importar</button><button class="btn" data-act="closeModal">Cancelar</button></div>`;
   if(kind==="help"){const first=!lsGet(SEEN); b.innerHTML=`<h2 style="font-size:20px;color:var(--accent2)">${first?"Bem-vindo ao Criador de Fichas":"Como usar"}</h2>
 <div class="help">
 <p>Aqui você monta um personagem da <b>Full House</b>, uma engine de TTRPG, e depois usa a mesma página como ficha durante o jogo. Não precisa saber as regras antes: cada passo explica o que fazer.</p>
@@ -2188,6 +2188,6 @@ if(!lsGet(SEEN)) openModal("help");
  document.addEventListener("keydown",e=>{if(e.key==="Escape"){lsSet(SEEN,"1");m.classList.remove("open")}});
 })();
 </script>
-<script src="fh-print.js?v=20261207a"></script>
+<script src="fh-print.js?v=20261210a"></script>
 </body>
 </html>

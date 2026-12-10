@@ -7,13 +7,13 @@
    gravações (evento "storage"), envia ao Firestore o que mudou e traz de volta
    o que outras pessoas mudaram. Por isso as ferramentas não precisaram mudar.
    ===================================================================== */
-import * as CFG from "./firebase-config.js?v=20261207a";
+import * as CFG from "./firebase-config.js?v=20261210a";
 const firebaseConfig = CFG.firebaseConfig;
 
 const FB = "https://www.gstatic.com/firebasejs/10.12.2/";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const VERSION = "20261207a";
+const VERSION = "20261210a";
 const rawSeen = {}; // último valor de cada chave que esta página já processou
 const lsGet = k => { try { return localStorage.getItem(k) } catch (e) { return null } };
 const lsSet = (k, v) => { rawSeen[k] = v; try { localStorage.setItem(k, v) } catch (e) { toast("Este navegador bloqueou o armazenamento local.", true) } };

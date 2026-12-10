@@ -9,7 +9,7 @@ Site próprio da mesa do Full House, sem depender do Claude: login, campanhas co
 
 | Aba | Mestre | Jogador |
 |---|---|---|
-| Fichas | vê e edita as fichas de todo o grupo; **Imprimir** gera a ficha no modelo do Livro de Regras, com a cor do módulo | cria e edita as próprias fichas; **Imprimir** idem |
+| Fichas | vê e edita as fichas de todo o grupo; **Imprimir** gera a ficha no modelo do Livro de Regras, com a cor do módulo; o PDF salvo pode ser importado de volta (Importar → escolher o PDF) | cria e edita as próprias fichas; **Imprimir** idem |
 | Ameaças | inimigos, encontros, rastreador de combate | — (escondido) |
 | Bestiário | escolhe o que revelar e escreve notas para o grupo | vê só o que o mestre revelou |
 | Combate | conduz em Ameaças → Combate; as cartas dos jogadores entram sozinhas | entra com a própria ficha e compra a própria carta a cada rodada; vê a ordem e é avisado na sua vez |
